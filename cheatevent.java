@@ -90,7 +90,6 @@ public class cheatevent {
                 main.print("你的SAT作弊没有被发现，但你的学术诚信-15。");
             }
             character.setsatcheatday(0);
-            character.setsatcheatpurchased(false);
         }
 
         if(character.gettoeflcheatday()!=0 && today==character.gettoeflcheatday()){
@@ -103,7 +102,6 @@ public class cheatevent {
                 main.print("你的托福作弊没有被发现，但你的学术诚信-15。");
             }
             character.settoeflcheatday(0);
-            character.settoeflcheatpurchased(false);
         }
     }
 }

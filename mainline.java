@@ -449,9 +449,17 @@ public class mainline {
         }
     }
     public static void toeflresult(player character){
-        double score=toeflscore(character.getSubjectexp(0));
+        double score;
+        if(character.istoeflcheatpurchased()){
+            score=6.0;
+            character.settoeflcheatpurchased(false);
+            main.print("托福出分了，你靠买题考了："+score);
+        }
+        else{
+            score=toeflscore(character.getSubjectexp(0));
+            main.print("托福出分了，你的托福成绩是："+score);
+        }
         character.settoeflscorevalue(score);
-        main.print("托福出分了，你的托福成绩是："+score);
         character.settoeflexam(0);
         character.settoeflscoreday(0);
         main.print("你是否考虑再次报考托福？(Y/N)");
@@ -462,9 +470,17 @@ public class mainline {
         }
     }
     public static void satresult(player character){
-        int score=satscore(character);
+        int score;
+        if(character.issatcheatpurchased()){
+            score=1550+((int)(Math.random()*6))*10;
+            character.setsatcheatpurchased(false);
+            main.print("SAT出分了，你靠买题考了："+score);
+        }
+        else{
+            score=satscore(character);
+            main.print("SAT出分了，你的SAT成绩是："+score);
+        }
         character.setsatscorevalue(score);
-        main.print("SAT出分了，你的SAT成绩是："+score);
         character.setsatexam(0);
         character.setsatscoreday(0);
         main.print("你是否考虑再次报考SAT？(Y/N)");
@@ -1290,6 +1306,10 @@ public class mainline {
 
     /* 结果：组队=0.6熟练度+0.3人际关系+0.1教师信任；再加运气/正态随机/难度 */
     static String contestresult(player character, contest c){
+        /* 买题作弊：竞赛直接随机金/超金 */
+        if(c.cheatbought){
+            return (Math.random()<0.5) ? "金" : "超金";
+        }
         double skill=contestskill(character, c.subject);
         double power;
         if(c.team){
