@@ -1,0 +1,6 @@
+if you want to start the game from the source code, follow these steps:
+start powershell
+cd to mysteriousgame file
+run command in powershell: javac -encoding UTF-8 -d build *.java
+run command in powershell: java -cp build mysteriousgame.main
+if you want to check the saved game, go to user/username/.mysteriousgame, there will be a json file, which is your saved game.
