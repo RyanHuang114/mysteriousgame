@@ -165,6 +165,73 @@ public class player implements java.io.Serializable {
         this.integrity = integrity;
     }
     private int integrity;
+    /* 作弊记录 */
+    private int cheatcount;
+    public int getCheatcount() {
+        return cheatcount;
+    }
+    public void setCheatcount(int cheatcount) {
+        this.cheatcount = cheatcount;
+    }
+    private boolean cheatbanned;
+    public boolean ischeatbanned() {
+        return cheatbanned;
+    }
+    public void setcheatbanned(boolean cheatbanned) {
+        this.cheatbanned = cheatbanned;
+    }
+    private boolean cheatcaught;
+    public boolean ischeatcaught() {
+        return cheatcaught;
+    }
+    public void setcheatcaught(boolean cheatcaught) {
+        this.cheatcaught = cheatcaught;
+    }
+    private boolean satcheatpurchased;
+    public boolean issatcheatpurchased() {
+        return satcheatpurchased;
+    }
+    public void setsatcheatpurchased(boolean satcheatpurchased) {
+        this.satcheatpurchased = satcheatpurchased;
+    }
+    private int satcheatday;
+    public int getsatcheatday() {
+        return satcheatday;
+    }
+    public void setsatcheatday(int satcheatday) {
+        this.satcheatday = satcheatday;
+    }
+    private boolean toeflcheatpurchased;
+    public boolean istoeflcheatpurchased() {
+        return toeflcheatpurchased;
+    }
+    public void settoeflcheatpurchased(boolean toeflcheatpurchased) {
+        this.toeflcheatpurchased = toeflcheatpurchased;
+    }
+    private int toeflcheatday;
+    public int gettoeflcheatday() {
+        return toeflcheatday;
+    }
+    public void settoeflcheatday(int toeflcheatday) {
+        this.toeflcheatday = toeflcheatday;
+    }
+    private ArrayList<String> achievementlist;
+    public ArrayList<String> getAchievementlist() {
+        if(achievementlist == null){
+            achievementlist = new ArrayList<String>();
+        }
+        return achievementlist;
+    }
+    public void addAchievement(String s) {
+        getAchievementlist().add(s);
+    }
+    private boolean lotterywon;
+    public boolean islotterywon() {
+        return lotterywon;
+    }
+    public void setlotterywon(boolean lotterywon) {
+        this.lotterywon = lotterywon;
+    }
     public int getLuckiness() {
         return luckiness;
     }
@@ -482,15 +549,15 @@ public class player implements java.io.Serializable {
         ran= (int)(Math.random()*3);
         if(ran==0){
             nationality="Green Card";
-            money=120;
+            money=220;
         }
         else if(ran==1){
             nationality="Chinese";
-            money=100;;
+            money=200;;
         }
         else{
             nationality="American";
-            money=150;
+            money=250;
         }
         luckiness=(int)(Math.random()*101);
         GPA=0.0;
@@ -504,6 +571,14 @@ public class player implements java.io.Serializable {
         socialexp=25;
         teachercred=25;
         integrity=100;
+        cheatcount=0;
+        cheatbanned=false;
+        cheatcaught=false;
+        satcheatpurchased=false;
+        satcheatday=0;
+        toeflcheatpurchased=false;
+        toeflcheatday=0;
+        lotterywon=false;
         liveisdebuff=false;
         livedebuff_time=0;
         moodisdebuff=false;

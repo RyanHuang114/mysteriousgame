@@ -158,6 +158,15 @@ public class research {
         }
 
         character.setEnergy(character.getEnergy()-cost);
+        p.exp++;
+        character.setResearchexp(character.getResearchexp()+1);
+        if(p.stage==1){
+            p.datadays++;
+            if(p.datadays%3==0){
+                character.setMoney(character.getMoney()-1);
+                main.print("数据收集消耗了1点金钱。");
+            }
+        }
         p.progress+=inc;
         if(p.progress>=10){
             p.progress=10;

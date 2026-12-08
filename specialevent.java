@@ -194,6 +194,7 @@ public class specialevent {
             int prize=(int)(character.getLuckiness()*Math.random()*100+100);
             character.setMoney(character.getMoney()+prize);
             character.setMood(character.getMood_max());
+            character.setlotterywon(true);
             main.print("中奖了！奖金"+prize+"万，心情回满。");
         }
         else{

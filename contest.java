@@ -18,6 +18,7 @@ public class contest implements java.io.Serializable {
     public int resultdate;
     public String state = "scheduled";
     public String award = "";
+    public boolean cheatbought;
 
     public contest(){
         this("", "", 0.0, 0, false, "", "");

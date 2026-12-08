@@ -121,7 +121,7 @@ java -cp build mysteriousgame.main */
             }
             dailyeventlist.clear();
             dailyeventlist=mainline.findevents(character, month,day);
-            character.setEnergy(character.getLive()/10);
+            character.setEnergy(character.getLive()/10 - 1);
             character.resetDailygain();
             mainline.forget(character);
             research.daily(character);
@@ -131,10 +131,12 @@ java -cp build mysteriousgame.main */
             resolveevents(dailyeventlist, character);
             mainline.examevents(character);
             mainline.contestevent(character);
+            cheatevent.daily(character);
             specialevent.daily(character);
             mainline.applydaily(character);
             mainline.energysettle(character);
             research.scan(character);
+            achievements.check(character);
 
 
             
@@ -148,6 +150,7 @@ java -cp build mysteriousgame.main */
                 continue;
             }
         } 
+        achievements.checkEnd(character);
         print(result.findresult(character));
         showquery();
         gameinput.enabled=false;
@@ -412,7 +415,7 @@ java -cp build mysteriousgame.main */
         System.out.println(year+"年"+month+"月"+day+"日 "+mainline.weekdayname(mainline.weekday(year,month,day))+"，"+grade+"年级第"+semester+"学期");
     }
     public static void show_playerinfo(player character){
-        System.out.println("生命值:"+character.getLive()+" 心情值:"+character.getMood()+" GPA:"+String.format("%.2f", character.getLastsemestergpa())+" 身份:"+character.getNationality());
+        System.out.println("生命值:"+character.getLive()+" 心情值:"+character.getMood()+" GPA:"+String.format("%.2f", character.getLastsemestergpa())+" 身份:"+character.getNationality()+" 金钱:"+character.getMoney());
     }
     public static void printline(){
         System.out.println("----------------------------------------------------------");

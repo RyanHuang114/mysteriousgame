@@ -2,7 +2,7 @@ package mysteriousgame;
 
 public class result {
     public static boolean isresult(player character){
-        return(suicide(character)||expel(character)||cheated(character)||apply(character));
+        return(suicide(character)||expel(character)||cheated(character)||cheatcaught(character)||apply(character));
     }
     public static String findresult(player character){
         if(suicide(character)){
@@ -14,6 +14,9 @@ public class result {
         else if(cheated(character)){
             return "由于你作弊次数过多，最终被人举报，再也无法进入任何大学了";
         }
+        else if(cheatcaught(character)){
+            return "你的作弊行为被抓了个正着，所有成绩作废，你被取消了考试资格。";
+        }
         else if (apply(character)){
             String college="";
             for(int i=0; i<character.getApplylist().size(); i++){
@@ -21,7 +24,7 @@ public class result {
             }
             return "恭喜你，申请大学成功了，你收到了以下大学的offer:"+college;
         }
-        else if(character.getMoney()>140){
+        else if(character.getMoney()>215){
             return "虽然你什么大学都没申上，但是你是富二代，于是回家继承家业去了";
         }
         /*隐藏结局待添加 */    
@@ -52,6 +55,9 @@ public class result {
         else{
             return false;
         }
+    }
+    public static boolean cheatcaught(player character){
+        return character.ischeatcaught();
     }
     public static boolean apply(player character){
         if(!(character.getApplylist().isEmpty())){

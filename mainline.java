@@ -768,7 +768,9 @@ public class mainline {
             acts=10;
         }
         return character.getTotalGPA()/5.0*30 + (c.getEssayquality()+character.getSubjectexp(0))/150.0*30
-                + acts/10.0*10 + character.getLuckiness()/100.0*10;
+                + acts/10.0*10 + character.getLuckiness()/100.0*10
+                + character.getsatscorevalue()/1600.0*5.0
+                + character.gettoeflscorevalue()/6.0*5.0;
     }
     /*12/1~12/15结算当天的早申结果：ED先，ED offer直接结束游戏 */
     public static void settleearly(player character, int day){
@@ -1055,6 +1057,10 @@ public class mainline {
         java.util.Random rnd=new java.util.Random();
         for(int i=0; i<contestdefs.length; i++){
             contest def=contestdefs[i];
+            /* 组队竞赛暂时不触发 */
+            if(def.team){
+                continue;
+            }
             if(def.month>0){
                 for(int y=2025; y<=2027; y++){
                     int exam=randomday(rnd, y, def.month);
