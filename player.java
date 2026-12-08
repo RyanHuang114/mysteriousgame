@@ -1,0 +1,538 @@
+package mysteriousgame;
+import java.util.ArrayList;
+public class player implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
+    public String getName() {
+        return name;
+    }
+    private ArrayList <String> applylist=new ArrayList<String>();
+    private ArrayList <String> subjectlist=new ArrayList<String>();
+    public void addsubject(String s){
+        subjectlist.add(s);
+    }
+    public ArrayList<String> getsubjects(){
+        return subjectlist;
+    }
+    public String getsubjects(int idx){
+        return subjectlist.get(idx);
+    }
+    public ArrayList<String> getApplylist() {
+        return applylist;
+    }
+    public String getApplylist(int idx) {
+        return applylist.get(idx);
+    }
+    
+    public void addApplylist(String s) {
+        applylist.add(s);
+    }
+    public int getEnergy() {
+        return energy;
+    }
+    public void setEnergy(int energy) {
+        this.energy = energy;
+    }
+    private int energy;
+    private String name;
+    public int getLive() {
+        return live;
+    }
+    public void setLive(int live) {
+        if(live>live_max){
+            live=live_max;
+        }
+        this.live = live;
+    }
+    private int live;
+    public int getLive_max() {
+        return live_max;
+    }
+    public void setLive_max(int live_max) {
+        this.live_max = live_max;
+    }
+    private int live_max;
+    public int getMood() {
+        return mood;
+    }
+    public void setMood(int mood) {
+        if(mood>mood_max){
+            mood=mood_max;
+        }
+        this.mood = mood;
+    }
+    private int mood;
+    public int getMood_max() {
+        return mood_max;
+    }
+    public void setMood_max(int mood_max) {
+        this.mood_max = mood_max;
+    }
+    private int mood_max;
+    public double getGPA() {
+        return GPA;
+    }
+    public void setGPA(double gPA) {
+        GPA = gPA;
+    }
+    private double GPA;
+    public String getNationality() {
+        return nationality;
+    }
+    public void setNationality(String nationality) {
+        this.nationality = nationality;
+    }
+    private String nationality;
+    public int getStudent_status() {
+        return student_status;
+    }
+    public void setStudent_status(int student_status) {
+        this.student_status = student_status;
+    }
+    private int student_status;
+    public double getSubjectexp(int idx) {
+        return subjectexp.get(idx);
+    }
+    public void setSubjectexp(int idx, double value) {
+        subjectexp.set(idx, value);
+    }
+    public void addsubjectexp(double value){
+        subjectexp.add(value);
+        dailygain.add(0.0);
+    }
+    private ArrayList<Double> subjectexp=new ArrayList<Double>(); /*英语，数学，物理，化学，生物，历史，地理，政治，体育，其他 */
+    /*每天各学科已经提升的熟练度，用于“每科每天最多提升4点”的上限；与subjectexp下标一一对应 */
+    private ArrayList<Double> dailygain=new ArrayList<Double>();
+    public double getDailygain(int idx) {
+        return dailygain.get(idx);
+    }
+    public void setDailygain(int idx, double value) {
+        dailygain.set(idx, value);
+    }
+    public void resetDailygain() {
+        for(int i=0; i<dailygain.size(); i++){
+            dailygain.set(i, 0.0);
+        }
+    }
+    /*下标0~8为原有九门学科，下标9为新增的语文；无法归类的课程从下标10开始依次各占一槽 */
+    /*无法归入固定学科的课程（如AP CSA、AP Psychology），在subjectexp后面各占一槽：下标从10开始，按首次上课的先后排列 */
+    private ArrayList<String> subjectexpname=new ArrayList<String>();
+    public int getextrasubject(String course){
+        for(int i=0; i<subjectexpname.size(); i++){
+            if(subjectexpname.get(i).equals(course)){
+                return 10+i;
+            }
+        }
+        subjectexpname.add(course);
+        subjectexp.add(25.0);
+        dailygain.add(0.0);
+        return subjectexp.size()-1;
+    }
+    public int getSubjectexpSize() {
+        return subjectexp.size();
+    }
+    public int getResearchexp() {
+        return researchexp;
+    }
+    public void setResearchexp(int researchexp) {
+        this.researchexp = researchexp;
+    }
+    private int researchexp;
+    public int getSocialexp() {
+        return socialexp;
+    }
+    public void setSocialexp(int socialexp) {
+        this.socialexp = socialexp;
+    }
+    private int socialexp;
+    public int getTeachercred() {
+        return teachercred;
+    }
+    public void setTeachercred(int teachercred) {
+        this.teachercred = teachercred;
+    }
+    private int teachercred;
+    public int getMoney() {
+        return money;
+    }
+    public void setMoney(int money) {
+        this.money = money;
+    }
+    private int money;
+    public int getIntegrity() {
+        return integrity;
+    }
+    public void setIntegrity(int integrity) {
+        this.integrity = integrity;
+    }
+    private int integrity;
+    public int getLuckiness() {
+        return luckiness;
+    }
+    private int luckiness;
+    private boolean liveisdebuff;
+    public boolean islivedebuff(){
+        return liveisdebuff;
+    }
+    public int getLivedebuff_time() {
+        return livedebuff_time;
+    }
+    public void setLivedebuff_time(int livedebuff_time) {
+        this.livedebuff_time = livedebuff_time;
+    }
+    private int livedebuff_time;
+    public void add_livedebufftime(){
+        this.livedebuff_time++;
+    }
+    private boolean moodisdebuff;
+    public boolean ismooddebuff(){
+        return moodisdebuff;
+    }
+    public int getMooddebuff_time() {
+        return mooddebuff_time;
+    }
+    public void setMooddebuff_time(int mooddebuff_time) {
+        this.mooddebuff_time = mooddebuff_time;
+    }
+    private int mooddebuff_time;
+    public void add_mooddebufftime(){
+        this.mooddebuff_time++;
+    }
+    /*体育课次数：每上5次体育课，生命值上限+2 */
+    private int pecount;
+    public int getPecount() {
+        return pecount;
+    }
+    public void setPecount(int pecount) {
+        this.pecount = pecount;
+    }
+    /*托福/SAT的报名与出分状态，日期用yyyyMMdd整数保存，0表示未报名 */
+    private boolean toeflbanned;
+    public boolean istoeflbanned() {
+        return toeflbanned;
+    }
+    public void settoeflbanned(boolean toeflbanned) {
+        this.toeflbanned = toeflbanned;
+    }
+    private int toeflexam;
+    public int gettoeflexam() {
+        return toeflexam;
+    }
+    public void settoeflexam(int toeflexam) {
+        this.toeflexam = toeflexam;
+    }
+    private int toeflscoreday;
+    public int gettoeflscoreday() {
+        return toeflscoreday;
+    }
+    public void settoeflscoreday(int toeflscoreday) {
+        this.toeflscoreday = toeflscoreday;
+    }
+    private boolean satbanned;
+    public boolean issatbanned() {
+        return satbanned;
+    }
+    public void setsatbanned(boolean satbanned) {
+        this.satbanned = satbanned;
+    }
+    private int satexam;
+    public int getsatexam() {
+        return satexam;
+    }
+    public void setsatexam(int satexam) {
+        this.satexam = satexam;
+    }
+    private int satscoreday;
+    public int getsatscoreday() {
+        return satscoreday;
+    }
+    public void setsatscoreday(int satscoreday) {
+        this.satscoreday = satscoreday;
+    }
+    private double toeflscorevalue;
+    public double gettoeflscorevalue() {
+        return toeflscorevalue;
+    }
+    public void settoeflscorevalue(double toeflscorevalue) {
+        this.toeflscorevalue = toeflscorevalue;
+    }
+    private int satscorevalue;
+    public int getsatscorevalue() {
+        return satscorevalue;
+    }
+    public void setsatscorevalue(int satscorevalue) {
+        this.satscorevalue = satscorevalue;
+    }
+    /*学期GPA：下标 (grade-10)*2+(semester-1)，即10上、10下、11上、11下、12上、12下 */
+    private double[] semestergpasum=new double[6];
+    private int[] semestergpacount=new int[6];
+    public void setSemesterGPA(int grade, int semester, double gpa) {
+        int idx=(grade-10)*2+(semester-1);
+        if(idx>=0 && idx<semestergpasum.length){
+            semestergpasum[idx]=gpa;
+            semestergpacount[idx]=1;
+        }
+    }
+    /*期中、期末各记一次，学期GPA取平均 */
+    public void addSemesterGPA(int grade, int semester, double gpa) {
+        int idx=(grade-10)*2+(semester-1);
+        if(idx>=0 && idx<semestergpasum.length){
+            semestergpasum[idx]+=gpa;
+            semestergpacount[idx]++;
+        }
+    }
+    public double getSemesterGPA(int grade, int semester) {
+        int idx=(grade-10)*2+(semester-1);
+        if(idx>=0 && idx<semestergpasum.length && semestergpacount[idx]>0){
+            return semestergpasum[idx]/semestergpacount[idx];
+        }
+        return 0.0;
+    }
+    public double getGradeGPA(int grade) {
+        return (getSemesterGPA(grade,1)+getSemesterGPA(grade,2))/2.0;
+    }
+    public double getTotalGPA() {
+        return getGradeGPA(10)*0.4+getGradeGPA(11)*0.6;
+    }
+    /*每日状态栏显示的GPA：最近一个已结束学期的GPA */
+    private double lastsemestergpa;
+    public double getLastsemestergpa() {
+        return lastsemestergpa;
+    }
+    public void setLastsemestergpa(double lastsemestergpa) {
+        this.lastsemestergpa = lastsemestergpa;
+    }
+    /*活动列表 */
+    private ArrayList<String> contestlist=new ArrayList<String>();
+    private ArrayList<String> researchlist=new ArrayList<String>();
+    private ArrayList<String> clublist=new ArrayList<String>();
+    private ArrayList<String> otherlist=new ArrayList<String>();
+    public ArrayList<String> getContestlist() {
+        return contestlist;
+    }
+    public void addContest(String s) {
+        contestlist.add(s);
+    }
+    private ArrayList<contest> contests;
+    public ArrayList<contest> getContests() {
+        if(contests == null){
+            contests = mainline.makeContestSchedule();
+        }
+        return contests;
+    }
+    private ArrayList<classmate> classmates;
+    public ArrayList<classmate> getClassmates() {
+        if(classmates == null){
+            classmates = classmate.makeClassmates();
+        }
+        return classmates;
+    }
+    private ArrayList<specialevent.schoolactivitystate> activitystates;
+    public ArrayList<specialevent.schoolactivitystate> getActivitystates() {
+        if(activitystates == null){
+            activitystates = new ArrayList<specialevent.schoolactivitystate>();
+        }
+        return activitystates;
+    }
+    private ArrayList<researchproject> researchprojects;
+    public ArrayList<researchproject> getResearchprojects() {
+        if(researchprojects == null){
+            researchprojects = new ArrayList<researchproject>();
+        }
+        return researchprojects;
+    }
+    private ArrayList<String> pendingresearch;
+    public ArrayList<String> getPendingresearch() {
+        if(pendingresearch == null){
+            pendingresearch = new ArrayList<String>();
+        }
+        return pendingresearch;
+    }
+    private ArrayList<String> researchexcluded;
+    public ArrayList<String> getResearchexcluded() {
+        if(researchexcluded == null){
+            researchexcluded = new ArrayList<String>();
+        }
+        return researchexcluded;
+    }
+    private ArrayList<String> researchstarted;
+    public ArrayList<String> getResearchstarted() {
+        if(researchstarted == null){
+            researchstarted = new ArrayList<String>();
+        }
+        return researchstarted;
+    }
+    private ArrayList<researchcooldown> researchcooldowns;
+    public ArrayList<researchcooldown> getResearchcooldowns() {
+        if(researchcooldowns == null){
+            researchcooldowns = new ArrayList<researchcooldown>();
+        }
+        return researchcooldowns;
+    }
+    /* 把subjectexp下标映射回学科名；0~9固定，10以后是额外课程 */
+    public String getSubjectname(int idx) {
+        String[] fixed={"英语", "数学", "物理", "化学", "生物", "历史", "地理", "政治", "体育", "语文"};
+        if(idx>=0 && idx<10){
+            return fixed[idx];
+        }
+        int e=idx-10;
+        if(e>=0 && e<subjectexpname.size()){
+            return subjectexpname.get(e);
+        }
+        return "其他";
+    }
+    public ArrayList<String> getResearchlist() {
+        return researchlist;
+    }
+    public void addResearch(String s) {
+        researchlist.add(s);
+    }
+    public ArrayList<String> getClublist() {
+        return clublist;
+    }
+    public void addClub(String s) {
+        clublist.add(s);
+    }
+    public ArrayList<String> getOtherlist() {
+        return otherlist;
+    }
+    public void addOther(String s) {
+        otherlist.add(s);
+    }
+    /*申请季状态 */
+    private boolean applied;
+    public boolean isapplied() {
+        return applied;
+    }
+    public void setapplied(boolean applied) {
+        this.applied = applied;
+    }
+    private String major;
+    public String getMajor() {
+        return major;
+    }
+    public void setMajor(String major) {
+        this.major = major;
+    }
+    private int majordifficulty;
+    public int getMajordifficulty() {
+        return majordifficulty;
+    }
+    public void setMajordifficulty(int majordifficulty) {
+        this.majordifficulty = majordifficulty;
+    }
+    private ArrayList<College> colleges=new ArrayList<College>();
+    public ArrayList<College> getColleges() {
+        return colleges;
+    }
+    public void addCollege(College c) {
+        colleges.add(c);
+    }
+    private int edresultday;
+    public int getEdresultday() {
+        return edresultday;
+    }
+    public void setEdresultday(int edresultday) {
+        this.edresultday = edresultday;
+    }
+    private boolean rdphase;
+    public boolean isrdphase() {
+        return rdphase;
+    }
+    public void setrdphase(boolean rdphase) {
+        this.rdphase = rdphase;
+    }
+    private boolean applydone;
+    public boolean isapplydone() {
+        return applydone;
+    }
+    public void setapplydone(boolean applydone) {
+        this.applydone = applydone;
+    }
+    public player(){
+        this("");
+    }
+    public player(String name){
+        this.name=name;
+        int ran= (int)(Math.random()*3);
+        if(ran==0){
+            mood=100;
+            mood_max=100;
+        }
+        else if(ran==1){
+            mood=120;
+            mood_max=120;
+        }
+        else{
+            mood=150;
+            mood_max=150;
+        }
+        ran= (int)(Math.random()*3);
+        if(ran==0){
+            live=100;
+            live_max=100;
+        }
+        else if(ran==1){
+            live=120;
+            live_max=120;
+        }
+        else{
+            live=150;
+            live_max=150;
+        }
+        ran= (int)(Math.random()*3);
+        if(ran==0){
+            nationality="Green Card";
+            money=120;
+        }
+        else if(ran==1){
+            nationality="Chinese";
+            money=100;;
+        }
+        else{
+            nationality="American";
+            money=150;
+        }
+        luckiness=(int)(Math.random()*101);
+        GPA=0.0;
+        student_status=100;
+        
+        for(int i=0; i<10; i++){
+            subjectexp.add(25.0);
+            dailygain.add(0.0);
+        }
+        researchexp=25;
+        socialexp=25;
+        teachercred=25;
+        integrity=100;
+        liveisdebuff=false;
+        livedebuff_time=0;
+        moodisdebuff=false;
+        mooddebuff_time=0; 
+        energy=10;
+        pecount=0;
+        toeflbanned=false;
+        toeflexam=0;
+        toeflscoreday=0;
+        satbanned=false;
+        satexam=0;
+        satscoreday=0;
+        toeflscorevalue=0.0;
+        satscorevalue=0;
+        applied=false;
+        major="";
+        majordifficulty=0;
+        edresultday=0;
+        rdphase=false;
+        applydone=false;
+        lastsemestergpa=0.0;
+        
+    }
+    
+    
+
+
+
+
+
+
+}
