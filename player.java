@@ -363,7 +363,13 @@ public class player implements java.io.Serializable {
     /*每日状态栏显示的GPA：最近一个已结束学期的GPA */
     private double lastsemestergpa;
     public double getLastsemestergpa() {
-        return lastsemestergpa;
+        if(lastsemestergpa==0.0){
+            return getGPA();
+        }
+        else{
+            return lastsemestergpa;
+        }
+        
     }
     public void setLastsemestergpa(double lastsemestergpa) {
         this.lastsemestergpa = lastsemestergpa;

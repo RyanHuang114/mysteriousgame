@@ -137,7 +137,7 @@ public class mainline {
             character.setLive(character.getLive()-10);
         }
     }
-    public static String[] lessongame={"飞行棋","雀魂","瓦","掼蛋","反正就是玩手机了"};
+    public static String[] lessongame={"飞行棋","雀魂","打瓦","掼蛋","反正就是玩手机了"};
     public static void PE(player character){
         
         main.print("你发现今天有体育课，你是否选择上体育课？(Y/N)");

@@ -7,13 +7,8 @@ import java.util.function.Predicate;
 /* 特殊事件集合：以后扩充时在 daily 里加触发条件，并新增对应方法 */
 public class specialevent {
 
-    /* 问题列表和答案列表：一一对应，答案唯一且确定；以后直接往这里加 */
-    public static String[] questions = {
-        // "问题1",
-    };
-    public static String[] answers = {
-        // "答案1",
-    };
+    /* 问题列表：每条问题带subject；事件先随机学科，再从该学科的问题里随机抽一个 */
+    public static ArrayList<question> questions = new ArrayList<question>();
 
     /* ==================== 需要玩家做选择的特殊事件 ==================== */
 
@@ -264,8 +259,9 @@ public class specialevent {
         classmate cm=classmates.get((int)(Math.random()*classmates.size()));
         String course=courses.get((int)(Math.random()*courses.size()));
         int sidx=mainline.subjectindex(character, course);
-        int qcount=Math.min(questions.length, answers.length);
-        boolean useList=qcount>0 && Math.random()<0.5;
+        String subject=character.getSubjectname(sidx);
+        ArrayList<question> pool=questionsFor(subject);
+        boolean useList=!pool.isEmpty() && Math.random()<0.5;
 
         if(!useList){
             /* 只写“问题”的通用分支 */
@@ -284,16 +280,14 @@ public class specialevent {
             }
         }
         else{
-            /* 从问题列表随机抽一个，答案正确/错误/拒绝 */
-            int qi=(int)(Math.random()*qcount);
-            String q=questions[qi];
-            String a=answers[qi];
-            main.print(cm.getName()+"向你询问了一个"+course+"科目的"+q+"，是否回答？(Y/N)");
+            /* 从该学科的问题列表随机抽一个，答案正确/错误/拒绝 */
+            question q=pool.get((int)(Math.random()*pool.size()));
+            main.print(cm.getName()+"向你询问了一个"+course+"科目的"+q.question+"，是否回答？(Y/N)");
             String read=main.input.nextLine();
             if(read.equals("Y")){
                 main.print("你的答案是：");
                 String ans=main.input.nextLine();
-                if(ans.trim().equalsIgnoreCase(a.trim())){
+                if(ans.trim().equalsIgnoreCase(q.answer.trim())){
                     main.print("你答对了这个问题，社交经验+5，"+course+"熟练度+3，好感度+5");
                     character.setSocialexp(character.getSocialexp()+5);
                     character.setSubjectexp(sidx, character.getSubjectexp(sidx)+3);
@@ -310,5 +304,15 @@ public class specialevent {
                 cm.setFavorability(cm.getFavorability()-1);
             }
         }
+    }
+
+    static ArrayList<question> questionsFor(String subject){
+        ArrayList<question> list=new ArrayList<question>();
+        for(int i=0; i<questions.size(); i++){
+            if(questions.get(i).subject.equals(subject)){
+                list.add(questions.get(i));
+            }
+        }
+        return list;
     }
 }
