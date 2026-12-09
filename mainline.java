@@ -73,35 +73,49 @@ public class mainline {
 
         
     }
+    /* 学科别名：文学单向归入英语；英语不会反向变成文学 */
+    public static String aliassubject(String subject){
+        if(subject != null && subject.equals("文学")){
+            return "英语";
+        }
+        return subject;
+    }
     /*上课结算：把课程映射到subjectexp的下标；无法归入固定学科的课程各占一槽（见player.getextrasubject） */
     public static int subjectindex(player character, String course){
-        if(course.equals("Pre-AP Literature") || course.equals("AP Language")){
+        String c=aliassubject(course);
+        if(c.equals("英语") || c.equals("Pre-AP Literature") || c.equals("AP Language")){
             return 0;
         }
-        else if(course.equals("语文")){
+        else if(c.equals("语文")){
             return 9;
         }
-        else if(course.equals("AP Chemistry")){
+        else if(c.equals("AP Chemistry")){
             return 3;
         }
-        else if(course.equals("AP Physics 1") || course.equals("AP Physics 1 & CM")){
+        else if(c.equals("AP Physics 1") || c.equals("AP Physics 1 & CM")){
             return 2;
         }
-        else if(course.equals("AP World History")){
+        else if(c.equals("AP World History")){
             return 5;
         }
-        else if(course.equals("AP Human Geography")){
+        else if(c.equals("AP Human Geography")){
             return 6;
         }
-        else if(course.equals("AP Biology") || course.equals("Biology")){
+        else if(c.equals("AP Biology") || c.equals("Biology")){
             return 4;
         }
-        else if(course.equals("AP Precalculus") || course.equals("AP Calculus BC") || course.equals("AP Statistics")
-                || course.equals("Discrete Mathematics") || course.equals("Linear Algebra")){
+        else if(c.equals("AP Precalculus") || c.equals("AP Calculus BC") || c.equals("AP Statistics")
+                || c.equals("Discrete Mathematics") || c.equals("Linear Algebra")){
             return 1;
         }
+        else if(c.equals("AP CSA") || c.equals("计算机")){
+            return 10;
+        }
+        else if(c.equals("AP Microeconomics") || c.equals("AP Macroeconomics") || c.equals("经济")){
+            return 11;
+        }
         else{
-            return character.getextrasubject(course);
+            return character.getextrasubject(c);
         }
     }
     /*学科熟练度结算：小数直接累加，只有下限0；每科每天最多提升4点 */
@@ -1266,8 +1280,9 @@ public class mainline {
         return false;
     }
 
-    /* 对应学科熟练度：计算机/经济优先用相关AP课程的额外熟练度，没有则新建一个初始25的槽 */
+    /* 对应学科熟练度：计算机/经济使用基础学科下标10/11 */
     static double contestskill(player character, String subject){
+        subject=aliassubject(subject);
         if(subject.equals("物理")){
             return character.getSubjectexp(2);
         }
@@ -1280,26 +1295,14 @@ public class mainline {
         if(subject.equals("数学") || subject.equals("数学建模")){
             return character.getSubjectexp(1);
         }
+        if(subject.equals("英语")){
+            return character.getSubjectexp(0);
+        }
         if(subject.equals("计算机")){
-            if(character.getsubjects().contains("AP CSA")){
-                return character.getSubjectexp(character.getextrasubject("AP CSA"));
-            }
-            return character.getSubjectexp(character.getextrasubject("计算机"));
+            return character.getSubjectexp(10);
         }
         if(subject.equals("经济")){
-            boolean micro=character.getsubjects().contains("AP Microeconomics");
-            boolean macro=character.getsubjects().contains("AP Macroeconomics");
-            if(micro || macro){
-                double best=0.0;
-                if(micro){
-                    best=Math.max(best, character.getSubjectexp(character.getextrasubject("AP Microeconomics")));
-                }
-                if(macro){
-                    best=Math.max(best, character.getSubjectexp(character.getextrasubject("AP Macroeconomics")));
-                }
-                return best;
-            }
-            return character.getSubjectexp(character.getextrasubject("经济"));
+            return character.getSubjectexp(11);
         }
         return 25.0;
     }

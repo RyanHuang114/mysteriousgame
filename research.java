@@ -265,7 +265,7 @@ public class research {
     static ArrayList<researchtopic> topicsfor(String subject){
         ArrayList<researchtopic> list=new ArrayList<researchtopic>();
         for(int i=0; i<researchtopics.size(); i++){
-            if(researchtopics.get(i).subject.equals(subject)){
+            if(mainline.aliassubject(researchtopics.get(i).subject).equals(subject)){
                 list.add(researchtopics.get(i));
             }
         }
@@ -284,6 +284,7 @@ public class research {
 
     /* 英语、经济、历史、地理、生物：只能做项目论文；AP经济也按经济处理 */
     static boolean ispaperonly(String subject){
+        subject=mainline.aliassubject(subject);
         return subject.equals("英语") || subject.equals("经济") || subject.equals("历史")
             || subject.equals("地理") || subject.equals("生物")
             || subject.equals("AP Microeconomics") || subject.equals("AP Macroeconomics");

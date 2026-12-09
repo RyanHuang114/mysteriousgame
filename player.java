@@ -99,7 +99,7 @@ public class player implements java.io.Serializable {
         subjectexp.add(value);
         dailygain.add(0.0);
     }
-    private ArrayList<Double> subjectexp=new ArrayList<Double>(); /*英语，数学，物理，化学，生物，历史，地理，政治，体育，其他 */
+    private ArrayList<Double> subjectexp=new ArrayList<Double>(); /*英语，数学，物理，化学，生物，历史，地理，政治，体育，语文，计算机，经济，其他 */
     /*每天各学科已经提升的熟练度，用于“每科每天最多提升4点”的上限；与subjectexp下标一一对应 */
     private ArrayList<Double> dailygain=new ArrayList<Double>();
     public double getDailygain(int idx) {
@@ -113,13 +113,13 @@ public class player implements java.io.Serializable {
             dailygain.set(i, 0.0);
         }
     }
-    /*下标0~8为原有九门学科，下标9为新增的语文；无法归类的课程从下标10开始依次各占一槽 */
-    /*无法归入固定学科的课程（如AP CSA、AP Psychology），在subjectexp后面各占一槽：下标从10开始，按首次上课的先后排列 */
+    /*下标0~11为固定学科；无法归类的课程从下标12开始依次各占一槽 */
+    /*无法归入固定学科的课程（如AP Psychology、AP Seminar），在subjectexp后面各占一槽：下标从12开始，按首次上课的先后排列 */
     private ArrayList<String> subjectexpname=new ArrayList<String>();
     public int getextrasubject(String course){
         for(int i=0; i<subjectexpname.size(); i++){
             if(subjectexpname.get(i).equals(course)){
-                return 10+i;
+                return 12+i;
             }
         }
         subjectexpname.add(course);
@@ -441,17 +441,104 @@ public class player implements java.io.Serializable {
         }
         return researchcooldowns;
     }
-    /* 把subjectexp下标映射回学科名；0~9固定，10以后是额外课程 */
+    /* 把subjectexp下标映射回学科名；0~11固定，12以后是额外课程 */
     public String getSubjectname(int idx) {
-        String[] fixed={"英语", "数学", "物理", "化学", "生物", "历史", "地理", "政治", "体育", "语文"};
-        if(idx>=0 && idx<10){
+        String[] fixed={"英语", "数学", "物理", "化学", "生物", "历史", "地理", "政治", "体育", "语文", "计算机", "经济"};
+        if(idx>=0 && idx<12){
             return fixed[idx];
         }
-        int e=idx-10;
+        int e=idx-12;
         if(e>=0 && e<subjectexpname.size()){
             return subjectexpname.get(e);
         }
         return "其他";
+    }
+
+    /* 旧存档兼容：把原来的10门基础+额外课程迁移成12门基础+额外课程 */
+    public void normalizeSubjects(){
+        if(subjectexp == null){
+            subjectexp = new ArrayList<Double>();
+        }
+        if(dailygain == null){
+            dailygain = new ArrayList<Double>();
+        }
+        if(subjectexpname == null){
+            subjectexpname = new ArrayList<String>();
+        }
+        while(subjectexp.size()<10){
+            subjectexp.add(25.0);
+        }
+        while(dailygain.size()<subjectexp.size()){
+            dailygain.add(0.0);
+        }
+        if(subjectexp.size()==12+subjectexpname.size()){
+            return;
+        }
+
+        ArrayList<Double> oldexp=new ArrayList<Double>(subjectexp);
+        ArrayList<Double> olddaily=new ArrayList<Double>(dailygain);
+        ArrayList<String> oldnames=new ArrayList<String>(subjectexpname);
+
+        ArrayList<Double> newexp=new ArrayList<Double>();
+        ArrayList<Double> newdaily=new ArrayList<Double>();
+        for(int i=0; i<10; i++){
+            newexp.add(oldexp.get(i));
+            newdaily.add(i<olddaily.size()?olddaily.get(i):0.0);
+        }
+
+        double computer=25.0;
+        double economy=25.0;
+        boolean computerset=false;
+        boolean economyset=false;
+        ArrayList<String> extranames=new ArrayList<String>();
+        ArrayList<Double> extravals=new ArrayList<Double>();
+        ArrayList<Double> extradays=new ArrayList<Double>();
+
+        for(int i=10; i<oldexp.size(); i++){
+            String name=(i-10<oldnames.size())?oldnames.get(i-10):"";
+            double val=oldexp.get(i);
+            double day=(i<olddaily.size())?olddaily.get(i):0.0;
+            if(name.equals("AP CSA")){
+                computer=val;
+                computerset=true;
+            }
+            else if(name.equals("计算机")){
+                if(!computerset){
+                    computer=val;
+                    computerset=true;
+                }
+            }
+            else if(name.equals("AP Microeconomics") || name.equals("AP Macroeconomics")){
+                if(!economyset || val>economy){
+                    economy=val;
+                }
+                economyset=true;
+            }
+            else if(name.equals("经济")){
+                if(!economyset){
+                    economy=val;
+                    economyset=true;
+                }
+            }
+            else{
+                extranames.add(name);
+                extravals.add(val);
+                extradays.add(day);
+            }
+        }
+
+        newexp.add(computer);
+        newdaily.add(0.0);
+        newexp.add(economy);
+        newdaily.add(0.0);
+        for(int i=0; i<extranames.size(); i++){
+            newexp.add(extravals.get(i));
+            newdaily.add(extradays.get(i));
+        }
+
+        subjectexp=newexp;
+        dailygain=newdaily;
+        subjectexpname=extranames;
     }
     public ArrayList<String> getResearchlist() {
         return researchlist;
@@ -569,7 +656,7 @@ public class player implements java.io.Serializable {
         GPA=0.0;
         student_status=100;
         
-        for(int i=0; i<10; i++){
+        for(int i=0; i<12; i++){
             subjectexp.add(25.0);
             dailygain.add(0.0);
         }

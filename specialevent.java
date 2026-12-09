@@ -309,7 +309,7 @@ public class specialevent {
     static ArrayList<question> questionsFor(String subject){
         ArrayList<question> list=new ArrayList<question>();
         for(int i=0; i<questions.size(); i++){
-            if(questions.get(i).subject.equals(subject)){
+            if(mainline.aliassubject(questions.get(i).subject).equals(subject)){
                 list.add(questions.get(i));
             }
         }

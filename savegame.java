@@ -104,6 +104,7 @@ public class savegame {
         if(p==null){
             return;
         }
+        p.normalizeSubjects();
         for(int i=0; i<p.getResearchprojects().size(); i++){
             researchproject rp=p.getResearchprojects().get(i);
             if(rp.stage>=1){
