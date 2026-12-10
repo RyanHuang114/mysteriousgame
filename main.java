@@ -412,7 +412,15 @@ java -cp build mysteriousgame.main */
         if(idx<0 || idx>=subjectsap.length){
             return false;
         }
-        if(character.getsubjects().contains(subjectsap[idx])){
+        String course=subjectsap[idx];
+        /* AP Physics 1 与 AP Physics 1 & CM 视为同一门AP，不能跨年级重复 */
+        if(course.equals("AP Physics 1") || course.equals("AP Physics 1 & CM")){
+            if(character.getsubjects().contains("AP Physics 1")
+                    || character.getsubjects().contains("AP Physics 1 & CM")){
+                return false;
+            }
+        }
+        else if(character.getsubjects().contains(course)){
             return false;
         }
         if(idx<8){
