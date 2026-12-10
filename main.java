@@ -13,15 +13,70 @@ java -cp build mysteriousgame.main */
     public static int day;
     public static int grade;
     public static int semester;
-    public static ArrayList<String> dailyeventlist=new ArrayList<String>();
-    public static ArrayList<String> futureeventlist=new ArrayList<String>();
+    public static ArrayList<String> dailyeventlist=new ArrayList<String>();    public static ArrayList<String> futureeventlist=new ArrayList<String>();
     public static ArrayList<Integer> futureeventtime=new ArrayList<Integer>();
     public static gameinput input = new gameinput();
     public static boolean loadedgame=false;
     public static int startskipdate=0;
+
+    /* ==================== 更新日志（手动填写） ==================== */
+    public static String[] updatelog = {
+        // "2026-12-10：第一条更新日志",
+    };
+    /* ==================== 后记（手动填写） ==================== */
+    public static String[] afterword = {
+        // "在这里写后记",
+    };
+    /* ==================== 开发者名单（手动填写） ==================== */
+    public static String[] developers = {
+        // "在这里写开发者名单",
+    };
+
+    public static void showupdatelog(){
+        printline();
+        print("更新日志");
+        if(updatelog.length==0){
+            print("（待填写）");
+        }
+        for(int i=0; i<updatelog.length; i++){
+            print(updatelog[i]);
+        }
+        printline();
+    }
+
+    public static void showafterword(){
+        printline();
+        print("后记");
+        if(afterword.length==0){
+            print("（待填写）");
+        }
+        for(int i=0; i<afterword.length; i++){
+            print(afterword[i]);
+        }
+    }
+
+    public static void showdevelopers(){
+        printline();
+        print("开发者名单");
+        if(developers.length==0){
+            print("（待填写）");
+        }
+        for(int i=0; i<developers.length; i++){
+            print(developers[i]);
+        }
+        printline();
+    }
+
+    /* 选项一次性全部输出，不走逐字打印 */
+    public static void printoptions(String[] options){
+        for(int i=0; i<options.length; i++){
+            System.out.println(options[i]);
+        }
+    }
     public static void main(String[] args){
         gamewindow.start();
         gameinput.enabled=false;
+        showupdatelog();
         
         String read="";
         while(true){
@@ -123,19 +178,28 @@ java -cp build mysteriousgame.main */
             dailyeventlist=mainline.findevents(character, month,day);
             character.setEnergy(character.getLive()/10 - 1);
             character.resetDailygain();
-            mainline.forget(character);
-            research.daily(character);
+            boolean examday=mainline.isexamday();
+            if(!examday){
+                mainline.forget(character);
+                research.daily(character);
+            }
             eventqueue(character, dailyeventlist);
 
 
             resolveevents(dailyeventlist, character);
-            mainline.examevents(character);
+            if(!examday){
+                mainline.examevents(character);
+            }
             mainline.contestevent(character);
-            cheatevent.daily(character);
-            specialevent.daily(character);
+            if(!examday){
+                cheatevent.daily(character);
+                specialevent.daily(character);
+            }
             mainline.applydaily(character);
             mainline.energysettle(character);
-            research.scan(character);
+            if(!examday){
+                research.scan(character);
+            }
             achievements.check(character);
 
 
@@ -152,6 +216,8 @@ java -cp build mysteriousgame.main */
         } 
         achievements.checkEnd(character);
         print(result.findresult(character));
+        showafterword();
+        showdevelopers();
         showquery();
         gameinput.enabled=false;
         print("您是否要重新开始游戏？(Y/N)");
@@ -185,7 +251,7 @@ java -cp build mysteriousgame.main */
         System.out.println("https://v.wjx.cn/vm/mGGs4KT.aspx");
     }
     public static void eventqueue(player character, ArrayList<String> events){
-        if(mainline.isschoolday()){
+        if(mainline.isschoolday() && !mainline.isexamperiod()){
             events.add("上课");
             if((int)(Math.random()*15)==2){
                 events.add("体育课");
@@ -195,9 +261,15 @@ java -cp build mysteriousgame.main */
     }
     public static void checkevent(player character, String event){
         if(event.equals("期中考试")){
+            mainline.midtermday(character);
+        }
+        else if(event.equals("期中出分")){
             mainline.midterm(character);
         }
         else if(event.equals("期末考试")){
+            mainline.finalday(character);
+        }
+        else if(event.equals("期末出分")){
             mainline.finalexam(character);
         }
         else if(event.equals("SAT(stupid american test)")){
@@ -218,25 +290,27 @@ java -cp build mysteriousgame.main */
     }
     public static void choosesubject(player character){
         print(grade+"年级，你可以选择2门AP课程，请在下列选项中选择一个(输入序号)");
+        ArrayList<String> apoptions=new ArrayList<String>();
         for(int i=0; i<8; i++){
             if(isapchoosable(character, i)){
-                print((i+1)+". "+subjectsap[i]);
+                apoptions.add((i+1)+". "+subjectsap[i]);
             }
         }
         if(grade==11){
             if(isbio(character)){
                 if(isapchoosable(character, 8)){
-                    print("9. "+subjectsap[8]);
+                    apoptions.add("9. "+subjectsap[8]);
                 }
             }
             else{
                 for(int i=9; i<11; i++){
                     if(isapchoosable(character, i)){
-                        print((i+1)+". "+subjectsap[i]);
+                        apoptions.add((i+1)+". "+subjectsap[i]);
                     }
                 }
             }
         }
+        printoptions(apoptions.toArray(new String[0]));
 
         int choice=0;
         while(true){
@@ -266,20 +340,22 @@ java -cp build mysteriousgame.main */
         print("你选择了"+subjectsap[choice2-1]+"作为你"+grade+"年级的第二门AP课程");
 
         print("现在你需要选择一门数学课程，请在下列选项中选择一个(输入序号)");
+        ArrayList<String> mathoptions=new ArrayList<String>();
         if(grade==10){
             for(int i=0; i<2; i++){
                 if(mathchoosable(character, i)){
-                    print((i+1)+". "+subjectsmath[i]);
+                    mathoptions.add((i+1)+". "+subjectsmath[i]);
                 }
             }
         }
         else{
             for(int i=1; i<3; i++){
                 if(mathchoosable(character, i)){
-                    print((i+1)+". "+subjectsmath[i]);
+                    mathoptions.add((i+1)+". "+subjectsmath[i]);
                 }
             }
         }
+        printoptions(mathoptions.toArray(new String[0]));
         int choicem=0;
         while(true){
             choicem=main.input.nextInt(1, subjectsmath.length);
@@ -292,20 +368,22 @@ java -cp build mysteriousgame.main */
         print("你选择了"+subjectsmath[choicem-1]+"作为你"+grade+"年级的数学课程");
 
         print("现在你需要选择一门Elective课程，请在下列选项中选择一个(输入序号)");
+        ArrayList<String> eleoptions=new ArrayList<String>();
         if(grade==10){
             for(int i=0; i<2; i++){
                 if(electivechoosable(character, i)){
-                    print((i+1)+". "+subjectselective[i]);
+                    eleoptions.add((i+1)+". "+subjectselective[i]);
                 }
             }
         }
         else{
             for(int i=2; i<4; i++){
                 if(electivechoosable(character, i)){
-                    print((i+1)+". "+subjectselective[i]);
+                    eleoptions.add((i+1)+". "+subjectselective[i]);
                 }
             }
         }
+        printoptions(eleoptions.toArray(new String[0]));
         int choicee=0;
         while(true){
             choicee=main.input.nextInt(1, subjectselective.length);
@@ -415,7 +493,7 @@ java -cp build mysteriousgame.main */
         System.out.println(year+"年"+month+"月"+day+"日 "+mainline.weekdayname(mainline.weekday(year,month,day))+"，"+grade+"年级第"+semester+"学期");
     }
     public static void show_playerinfo(player character){
-        System.out.println("生命值:"+character.getLive()+" 心情值:"+character.getMood()+" GPA:"+String.format("%.2f", character.getLastsemestergpa())+" 身份:"+character.getNationality()+" 金钱:"+character.getMoney());
+        System.out.println("生命值:"+character.getLive()+"/"+character.getLive_max()+" 心情值:"+character.getMood()+"/"+character.getMood_max()+" GPA:"+String.format("%.2f", character.getLastsemestergpa())+" 身份:"+character.getNationality()+" 金钱:"+character.getMoney());
     }
     public static void printline(){
         System.out.println("----------------------------------------------------------");
@@ -455,7 +533,7 @@ java -cp build mysteriousgame.main */
         }
 
         try {
-            Thread.sleep(50);
+            Thread.sleep(25);
         }
         catch (InterruptedException e) {
             Thread.currentThread().interrupt();

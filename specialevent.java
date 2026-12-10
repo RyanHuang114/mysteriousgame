@@ -34,9 +34,11 @@ public class specialevent {
             conflict c=conflicts.get(i);
             if(c.condition.test(character)){
                 main.print(c.content);
+                String[] copts=new String[c.options.length];
                 for(int j=0; j<c.options.length; j++){
-                    main.print((j+1)+". "+c.options[j]);
+                    copts[j]=(j+1)+". "+c.options[j];
                 }
+                main.printoptions(copts);
                 int choice=main.input.nextInt(1, c.options.length);
                 if(c.effect != null){
                     c.effect.accept(character, choice-1);
@@ -120,9 +122,11 @@ public class specialevent {
                 for(int j=0; j<a.choicegroups.length; j++){
                     main.print(a.choicegroups[j]);
                     String[] opts=a.choiceoptions[j];
+                    String[] sopts=new String[opts.length];
                     for(int k=0; k<opts.length; k++){
-                        main.print((k+1)+". "+opts[k]);
+                        sopts[k]=(k+1)+". "+opts[k];
                     }
+                    main.printoptions(sopts);
                     answers[j]=main.input.nextInt(1, opts.length)-1;
                 }
                 if(a.effect != null){

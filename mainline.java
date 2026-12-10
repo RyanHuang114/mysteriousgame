@@ -2,16 +2,39 @@ package mysteriousgame;
 
 import java.util.ArrayList;
 public class mainline {
+    /* 期中/期末持续3个上学日，第4天出分；周末跳过、不计入 */
+    public static boolean isexamday(){
+        if(main.grade>=12){
+            return false;
+        }
+        int m=main.month;
+        int d=main.day;
+        return (m==11 && (d==25 || d==26 || d==27))
+            || (m==3 && (d==5 || d==6 || d==9))
+            || (m==1 && (d==14 || d==15 || d==16))
+            || (m==6 && (d==19 || d==22 || d==23));
+    }
+    public static boolean isexamresultday(){
+        if(main.grade>=12){
+            return false;
+        }
+        int m=main.month;
+        int d=main.day;
+        return (m==11 && d==28) || (m==3 && d==10) || (m==1 && d==19) || (m==6 && d==24);
+    }
+    public static boolean isexamperiod(){
+        return isexamday() || isexamresultday();
+    }
     public static ArrayList<String> findevents(player character, int month, int day){
         ArrayList<String> events= new ArrayList<String>();
         if(main.grade>=12){
             return events;
         }
-        if(month==11&&day==25 || month==3 && day==5){
-            events.add("期中考试");
+        if(isexamday()){
+            events.add((month==11 || month==3) ? "期中考试" : "期末考试");
         }
-        else if(month==1&&day==18 || month==6 && day==23){
-            events.add("期末考试");
+        else if(isexamresultday()){
+            events.add((month==11 || month==3) ? "期中出分" : "期末出分");
         }
         else if(issat()){
             events.add("SAT(stupid american test)");
@@ -35,9 +58,11 @@ public class mainline {
             int courseidx=start+(int)(Math.random()*(character.getsubjects().size()-start));
             main.print("今天你的第"+(i-1)+"门课是："+character.getsubjects(courseidx));
             main.print("你选择(输入序号)：");
+            String[] lessopts=new String[lesson.length];
             for(int j=0; j<lesson.length; j++){
-                main.print(j+1+"."+lesson[j]);
+                lessopts[j]=(j+1)+"."+lesson[j];
             }
+            main.printoptions(lessopts);
             
             int choice=main.input.nextInt(1, 5);
             int subjectidx=subjectindex(character, character.getsubjects(courseidx));
@@ -170,6 +195,12 @@ public class mainline {
         }
         
     }
+    public static void midtermday(player character){
+        main.print("今天进行期中考试。");
+    }
+    public static void finalday(player character){
+        main.print("今天进行期末考试。");
+    }
     public static void midterm(player character){
         examresult(character, false);
     }
@@ -193,6 +224,7 @@ public class mainline {
         double gpa=sum/35;
         gpa=Math.round(gpa*100)/100.0;
         character.setGPA(gpa);
+        character.setLastexamgpa(gpa);
         character.addSemesterGPA(main.grade, main.semester, gpa);
         if(isfinal){
             character.setLastsemestergpa(character.getSemesterGPA(main.grade, main.semester));
@@ -660,17 +692,21 @@ public class mainline {
         main.print("其余活动："+joinlist(character.getOtherlist()));
 
         main.print("请选择你要申请的专业（输入序号）：");
+        String[] mjopts=new String[majornames.length];
         for(int i=0; i<majornames.length; i++){
-            main.print((i+1)+". "+majornames[i]+"（专业难度"+majordifficulties[i]+"）");
+            mjopts[i]=(i+1)+". "+majornames[i]+"（专业难度"+majordifficulties[i]+"）";
         }
+        main.printoptions(mjopts);
         int mj=readint("专业序号：", 1, majornames.length);
         character.setMajor(majornames[mj-1]);
         character.setMajordifficulty(majordifficulties[mj-1]);
 
         main.print("可选学校：");
+        String[] colopts=new String[collegenames.length];
         for(int i=0; i<collegenames.length; i++){
-            main.print((i+1)+". "+collegenames[i]+"（学校难度"+formatdiff(collegediff(i, character))+"）");
+            colopts[i]=(i+1)+". "+collegenames[i]+"（学校难度"+formatdiff(collegediff(i, character))+"）";
         }
+        main.printoptions(colopts);
         int ed=readint("请输入ED学校编号（1-"+collegenames.length+"）：", 1, collegenames.length);
         College edc=new College(collegenames[ed-1], collegediff(ed-1, character));
         edc.setRound("ED");
@@ -771,9 +807,11 @@ public class mainline {
             picked.add(pool.remove(idx));
         }
         main.print("今天的文书打磨名单：");
+        String[] polishopts=new String[picked.size()];
         for(int i=0; i<picked.size(); i++){
-            main.print((i+1)+". "+picked.get(i).getName());
+            polishopts[i]=(i+1)+". "+picked.get(i).getName();
         }
+        main.printoptions(polishopts);
         for(int i=0; i<picked.size(); i++){
             College c=picked.get(i);
             main.print("是否打磨"+c.getName()+"的文书？（精力-3，心情-10）(Y/N)");
@@ -899,9 +937,11 @@ public class mainline {
             return;
         }
         main.print("你收到了以下offer：");
+        String[] offeropts=new String[offers.size()];
         for(int i=0; i<offers.size(); i++){
-            main.print((i+1)+". "+offers.get(i).getName());
+            offeropts[i]=(i+1)+". "+offers.get(i).getName();
         }
+        main.printoptions(offeropts);
         int choice=readint("请选择你要去的学校（输入序号）：", 1, offers.size());
         character.addApplylist(offers.get(choice-1).getName());
         character.setapplydone(true);
@@ -1025,10 +1065,12 @@ public class mainline {
     }
     public static void schedule(int semester){
         if(semester==1){
-            main.print("期中考试日期：11月25日；期末考试日期：1月18日");
+            main.print("期中考试：11月25日、26日、27日（11月28日出分）");
+            main.print("期末考试：1月14日、15日、16日（1月19日出分）");
             System.out.println();
         } else {
-            main.print("期中考试日期：3月5日；期末考试日期：6月23日");
+            main.print("期中考试：3月5日、6日、9日（3月10日出分）");
+            main.print("期末考试：6月19日、22日、23日（6月24日出分）");
             System.out.println();
         }
     }

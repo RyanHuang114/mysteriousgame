@@ -360,19 +360,26 @@ public class player implements java.io.Serializable {
     public double getTotalGPA() {
         return getGradeGPA(10)*0.4+getGradeGPA(11)*0.6;
     }
-    /*每日状态栏显示的GPA：最近一个已结束学期的GPA */
+    /*每日状态栏显示的GPA：最近一个已结束学期的GPA；没有则最近一次期中/期末，再没有则0 */
     private double lastsemestergpa;
+    private double lastexamgpa;
     public double getLastsemestergpa() {
-        if(lastsemestergpa==0.0){
-            return getGPA();
-        }
-        else{
+        if(lastsemestergpa!=0.0){
             return lastsemestergpa;
         }
-        
+        if(lastexamgpa!=0.0){
+            return lastexamgpa;
+        }
+        return GPA;
     }
     public void setLastsemestergpa(double lastsemestergpa) {
         this.lastsemestergpa = lastsemestergpa;
+    }
+    public double getLastexamgpa() {
+        return lastexamgpa;
+    }
+    public void setLastexamgpa(double lastexamgpa) {
+        this.lastexamgpa = lastexamgpa;
     }
     /*活动列表 */
     private ArrayList<String> contestlist=new ArrayList<String>();
@@ -693,6 +700,7 @@ public class player implements java.io.Serializable {
         rdphase=false;
         applydone=false;
         lastsemestergpa=0.0;
+        lastexamgpa=0.0;
         
     }
     

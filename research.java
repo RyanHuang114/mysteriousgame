@@ -84,10 +84,12 @@ public class research {
         }
 
         main.print("请选择研究主题（输入序号）：");
+        String[] topicopts=new String[topics.size()];
         for(int i=0; i<topics.size(); i++){
             researchtopic t=topics.get(i);
-            main.print((i+1)+". "+t.name+"（难度"+formatdiff(t.difficulty)+"，耗时"+t.days+"天，回报"+formatdiff(t.reward)+"，工作量"+formatdiff(t.workload)+"）");
+            topicopts[i]=(i+1)+". "+t.name+"（难度"+formatdiff(t.difficulty)+"，耗时"+t.days+"天，回报"+formatdiff(t.reward)+"，工作量"+formatdiff(t.workload)+"）";
         }
+        main.printoptions(topicopts);
         int choice=main.input.nextInt(1, topics.size());
         researchtopic t=topics.get(choice-1);
 
@@ -98,9 +100,7 @@ public class research {
         }
         else{
             main.print("请选择研究目标（输入序号）：");
-            main.print("1. 完成一份项目论文");
-            main.print("2. 制作一个实物演示");
-            main.print("3. both");
+            main.printoptions(new String[]{"1. 完成一份项目论文", "2. 制作一个实物演示", "3. both"});
             int g=main.input.nextInt(1, 3);
             if(g==1){
                 goal="完成一份项目论文";
