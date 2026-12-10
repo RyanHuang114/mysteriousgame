@@ -6,8 +6,59 @@ import java.util.Collections;
 /* 科研支线框架：主题列表先留空，以后往 researchtopics 里加 */
 public class research {
 
-    /* 研究主题列表：先留空 */
+    /* 研究主题列表 */
     public static ArrayList<researchtopic> researchtopics = new ArrayList<researchtopic>();
+
+    static {
+        /* 英语（论文） */
+        researchtopics.add(new researchtopic("英语", "中英网络流行语的翻译与校园接受度调查", 3.0, 25, 4.0, 4.0));
+        researchtopics.add(new researchtopic("英语", "英文小说改编电影的字幕文化词翻译比较", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("英语", "中学生英语口语焦虑与课堂发言意愿调查", 3.0, 30, 4.5, 4.0));
+        /* 数学 */
+        researchtopics.add(new researchtopic("数学", "校园垃圾分类点的最短路线与选址优化", 5.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("数学", "中学生睡眠时间与考试成绩的统计分析", 3.5, 25, 4.5, 4.0));
+        researchtopics.add(new researchtopic("数学", "校园植物中的斐波那契/黄金分割测量", 4.0, 25, 4.5, 4.5));
+        /* 物理 */
+        researchtopics.add(new researchtopic("物理", "不同材料与厚度的隔音效果测试", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("物理", "教室自然采光与遮阳方案的效果测量", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("物理", "纸飞机/降落伞形状与下落时间的关系", 3.0, 25, 4.0, 4.0));
+        /* 化学 */
+        researchtopics.add(new researchtopic("化学", "温度与品牌对维C泡腾片溶解速度的影响", 3.5, 25, 4.5, 4.0));
+        researchtopics.add(new researchtopic("化学", "校园周边土壤/水样的pH与简易水质检测", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("化学", "自制水果电池的电压与影响因素", 4.0, 30, 5.0, 5.0));
+        /* 生物（论文） */
+        researchtopics.add(new researchtopic("生物", "校园植物叶形/叶脉与光照环境的观察", 3.0, 25, 4.0, 4.0));
+        researchtopics.add(new researchtopic("生物", "温度/光照对绿豆种子发芽的影响", 3.5, 25, 4.5, 4.5));
+        researchtopics.add(new researchtopic("生物", "校园蚂蚁觅食路线与食物偏好观察", 3.0, 30, 4.5, 4.0));
+        /* 历史（论文） */
+        researchtopics.add(new researchtopic("历史", "本地老街/老建筑的历史变迁调查", 4.0, 30, 5.0, 4.5));
+        researchtopics.add(new researchtopic("历史", "从家谱/老照片看家庭居住方式变化", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("历史", "课本历史事件在影视作品中的呈现比较", 4.0, 30, 4.5, 5.0));
+        /* 地理（论文） */
+        researchtopics.add(new researchtopic("地理", "校园/社区不同下垫面的温度与湿度测量", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("地理", "本地奶茶店/便利店分布与选址调查", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("地理", "校园积水点与雨水径流路径观察", 4.0, 30, 4.5, 5.0));
+        /* 体育 */
+        researchtopics.add(new researchtopic("体育", "不同热身方式对50米/立定跳远成绩的影响", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("体育", "中学生久坐/屏幕时间与体能测试关系调查", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("体育", "校园课间活动方案设计与效果观察", 4.0, 30, 5.0, 5.0));
+        /* 语文 */
+        researchtopics.add(new researchtopic("语文", "网络流行语在校园的使用与态度调查", 3.0, 25, 4.0, 4.0));
+        researchtopics.add(new researchtopic("语文", "本地方言词汇/童谣的收集与整理", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("语文", "课本古诗中月/雨意象的统计与赏析", 3.5, 30, 4.5, 4.5));
+        /* 计算机 */
+        researchtopics.add(new researchtopic("计算机", "校园垃圾分类/食堂排队网页或小程序原型", 5.0, 30, 5.5, 6.0));
+        researchtopics.add(new researchtopic("计算机", "用Python分析学生作息与成绩数据", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("计算机", "不同排序/查找算法在校园数据中的效率比较", 4.5, 30, 5.0, 5.5));
+        /* 经济（论文） */
+        researchtopics.add(new researchtopic("经济", "校园自动售货机/奶茶店价格与销量调查", 3.5, 30, 5.0, 4.5));
+        researchtopics.add(new researchtopic("经济", "中学生零花钱使用与消费观调查", 3.0, 25, 4.0, 4.0));
+        researchtopics.add(new researchtopic("经济", "校园跳蚤市场/二手交易的定价实验", 4.0, 30, 5.0, 5.0));
+        /* AP Psychology（额外课程） */
+        researchtopics.add(new researchtopic("AP Psychology", "睡眠时间与记忆力/学习效率调查", 3.5, 25, 4.5, 4.0));
+        researchtopics.add(new researchtopic("AP Psychology", "背景音乐/颜色对做题正确率的影响", 4.0, 30, 5.0, 4.5));
+        researchtopics.add(new researchtopic("AP Psychology", "社交媒体使用与心情/注意力调查", 3.5, 30, 4.5, 4.5));
+    }
 
     /* 每天开始时：从进行中的项目和待询问学科里随机触发1~3个（不足3个则全部触发） */
     public static void daily(player character){
