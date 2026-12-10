@@ -381,6 +381,14 @@ public class player implements java.io.Serializable {
     public void setLastexamgpa(double lastexamgpa) {
         this.lastexamgpa = lastexamgpa;
     }
+    /* 当前年级课程在subjectlist中的起始下标，用于课堂/考试只取本学年课程 */
+    private int gradecoursestart;
+    public int getGradecoursestart() {
+        return gradecoursestart;
+    }
+    public void setGradecoursestart(int gradecoursestart) {
+        this.gradecoursestart = gradecoursestart;
+    }
     /*活动列表 */
     private ArrayList<String> contestlist=new ArrayList<String>();
     private ArrayList<String> researchlist=new ArrayList<String>();
@@ -701,6 +709,7 @@ public class player implements java.io.Serializable {
         applydone=false;
         lastsemestergpa=0.0;
         lastexamgpa=0.0;
+        gradecoursestart=0;
         
     }
     

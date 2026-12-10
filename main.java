@@ -165,10 +165,20 @@ java -cp build mysteriousgame.main */
             if(month==9 && day==1 && grade<12){
                 print("今天是学期的第一天，你收到了校历:");
                 mainline.schedule(1);
+                character.setGradecoursestart(character.getsubjects().size());
                 choosesubject(character);
                 character.addsubject("Pre-AP Literature");
                 character.addsubject("AP Language");
                 character.addsubject("语文");
+                if(grade==10){
+                    character.addsubject("历史");
+                    character.addsubject("地理");
+                }
+                else if(grade==11){
+                    character.addsubject("历史");
+                    character.addsubject("地理");
+                    character.addsubject("政治");
+                }
             }
             if(month==2 && day==15 && grade<12){
                 print("今天是学期的第一天，你收到了校历:");

@@ -99,12 +99,32 @@ public class savegame {
         }
     }
 
+    /* 旧存档补上10/11年级默认的历史、地理、政治课程，并补当前学年起始下标 */
+    private static void normalizeCourses(player p){
+        if(main.grade!=10 && main.grade!=11){
+            return;
+        }
+        if(main.grade==11 && p.getGradecoursestart()==0 && p.getsubjects().size()>7){
+            p.setGradecoursestart(p.getsubjects().size()-7);
+        }
+        if(!p.getsubjects().contains("历史")){
+            p.addsubject("历史");
+        }
+        if(!p.getsubjects().contains("地理")){
+            p.addsubject("地理");
+        }
+        if(main.grade==11 && !p.getsubjects().contains("政治")){
+            p.addsubject("政治");
+        }
+    }
+
     /* 旧存档里没有literaturecompleted/datacompleted字段；阶段大于0说明前一阶段已经完成 */
     private static void normalize(player p){
         if(p==null){
             return;
         }
         p.normalizeSubjects();
+        normalizeCourses(p);
         for(int i=0; i<p.getResearchprojects().size(); i++){
             researchproject rp=p.getResearchprojects().get(i);
             if(rp.stage>=1){

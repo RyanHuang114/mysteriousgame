@@ -49,7 +49,7 @@ public class mainline {
     public static void dailylesson(player character){
         String[] lesson={"认真上课", "上课睡觉", "上课玩手机", "逃课", "上课写作业"};
         
-        int start=character.getsubjects().size()-7;
+        int start=character.getGradecoursestart();
         if(start<0){
             start=0;
         }
@@ -123,8 +123,17 @@ public class mainline {
         else if(c.equals("AP World History")){
             return 5;
         }
+        else if(c.equals("历史")){
+            return 5;
+        }
         else if(c.equals("AP Human Geography")){
             return 6;
+        }
+        else if(c.equals("地理")){
+            return 6;
+        }
+        else if(c.equals("政治")){
+            return 7;
         }
         else if(c.equals("AP Biology") || c.equals("Biology")){
             return 4;
@@ -207,21 +216,23 @@ public class mainline {
     public static void finalexam(player character){
         examresult(character, true);
     }
-    /*期中/期末结算：打印当前学年7门课的成绩，再按等第值计算并更新GPA（每门5学分，7门共35） */
+    /*期中/期末结算：打印当前学年课程的成绩，按等第值计算并更新GPA（每门5学分） */
     public static void examresult(player character, boolean isfinal){
         ArrayList<String> subjects=character.getsubjects();
-        int start=subjects.size()-7;
+        int start=character.getGradecoursestart();
         if(start<0){
             start=0;
         }
         double sum=0;
+        int count=0;
         for(int i=start; i<subjects.size(); i++){
             String course=subjects.get(i);
             String grade=subjectgrade(character.getSubjectexp(subjectindex(character, course)));
             main.print(course+"："+grade);
             sum+=gradevalue(course, grade)*5;
+            count++;
         }
-        double gpa=sum/35;
+        double gpa=count>0 ? sum/(count*5.0) : 0.0;
         gpa=Math.round(gpa*100)/100.0;
         character.setGPA(gpa);
         character.setLastexamgpa(gpa);
