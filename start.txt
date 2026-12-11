@@ -1,4 +1,10 @@
-if you want to start the game from the source code, follow these steps:
+if you want to start the game from the source code:
+Windows: double-click run_game.bat
+macOS: double-click run_game.command (first time: chmod +x run_game.command)
+The launcher checks version.txt against GitHub, updates the source automatically if needed, then compiles and starts the game.
+If GitHub is unreachable, it continues with the local version.
+A backup of the old source is created in a backup_* folder before any update.
+Manual start:
 start powershell
 cd to mysteriousgame file
 run command in powershell: javac -encoding UTF-8 -d build *.java

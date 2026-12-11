@@ -1,0 +1,52 @@
+@echo off
+chcp 65001 >nul
+setlocal EnableExtensions
+cd /d "%~dp0"
+
+set "VERSION_URL=https://raw.githubusercontent.com/RyanHuang114/mysteriousgame/main/version.txt"
+set "ZIP_URL=https://github.com/RyanHuang114/mysteriousgame/archive/refs/heads/main.zip"
+
+set "REMOTE="
+for /f "usebackq delims=" %%v in (`curl -fsSL --max-time 10 "%VERSION_URL%" 2^>nul`) do set "REMOTE=%%v"
+
+set "LOCAL="
+if exist version.txt set /p LOCAL=<version.txt
+
+if not "%REMOTE%"=="" if not "%REMOTE%"=="%LOCAL%" (
+    echo 发现新版本：%LOCAL% -^> %REMOTE%，正在更新...
+    curl -fsSL --max-time 60 "%ZIP_URL%" -o update.zip
+    if exist update_tmp rmdir /s /q update_tmp
+    mkdir update_tmp
+    tar -xf update.zip -C update_tmp
+    set "SRC="
+    for /d %%d in (update_tmp\*) do set "SRC=%%d"
+    if not "%SRC%"=="" (
+        set "BACKUP=backup_%DATE:/=%_%TIME::=%"
+        set "BACKUP=%BACKUP: =%"
+        mkdir "%BACKUP%"
+        copy /y *.java "%BACKUP%" >nul 2>nul
+        copy /y version.txt start.txt 框架.txt run_game.command run_game.bat "%BACKUP%" >nul 2>nul
+        copy /y "%SRC%\*.java" . >nul 2>nul
+        copy /y "%SRC%\version.txt" . >nul 2>nul
+        copy /y "%SRC%\start.txt" . >nul 2>nul
+        copy /y "%SRC%\框架.txt" . >nul 2>nul
+        copy /y "%SRC%\run_game.command" . >nul 2>nul
+        copy /y "%SRC%\run_game.bat" . >nul 2>nul
+        echo 源码已更新，旧文件备份在 %BACKUP%
+    )
+    rmdir /s /q update_tmp
+    del /q update.zip
+)
+
+if not exist build mkdir build
+echo 正在编译...
+javac -encoding UTF-8 -d build *.java
+if errorlevel 1 (
+    echo 编译失败。如果刚更新过，可以从 backup_* 目录恢复旧源码。
+    pause
+    exit /b 1
+)
+
+echo 启动 Mysterious Game...
+java -cp build mysteriousgame.main
+pause
