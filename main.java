@@ -466,9 +466,9 @@ java -cp build mysteriousgame.main */
                 return false;
             }
         }
-        else if(course.equals("AP Physics 2") || course.equals("AP Physics 2 & CM")){
+        else if(course.equals("AP Physics 2") || course.equals("AP Physics 2 & CEM")){
             if(character.getsubjects().contains("AP Physics 2")
-                    || character.getsubjects().contains("AP Physics 2 & CM")){
+                    || character.getsubjects().contains("AP Physics 2 & CEM")){
                 return false;
             }
         }
@@ -517,7 +517,7 @@ java -cp build mysteriousgame.main */
     }
     public static String[] subjectsap={"AP Chemistry","AP Physics 1","AP Physics 1 & CM","AP CSA", "AP Psychology","AP World History","AP Music Theory","AP Microeconomics", "AP Biology", 
         "AP Human Geography", "AP Macroeconomics", "AP Environmental Science", "AP European History", "AP Art History",
-        "AP Physics 2", "AP Physics 2 & CM"
+        "AP Physics 2", "AP Physics 2 & CEM"
     };
     public static String[] subjectsmath={"AP Precalculus", "AP Calculus BC", "AP Statistics"};
     public static String[] subjectselective={"Discrete Mathematics", "Biology", "AP Seminar", "Linear Algebra", "有机化学"};

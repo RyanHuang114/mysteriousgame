@@ -107,15 +107,15 @@ public class mainline {
             main.print("你已报考："+joinlist(character.getApregistered()));
         }
     }
-    /* AP Physics 1 & CM / AP Physics 2 & CM 实际分别报考两门 */
+    /* AP Physics 1 & CM / AP Physics 2 & CEM 实际分别报考两门 */
     static void addapcourse(player character, String course){
         if(course.equals("AP Physics 1 & CM")){
             addapunique(character, "AP Physics 1");
             addapunique(character, "AP Physics CM");
         }
-        else if(course.equals("AP Physics 2 & CM")){
+        else if(course.equals("AP Physics 2 & CEM")){
             addapunique(character, "AP Physics 2");
-            addapunique(character, "AP Physics CM");
+            addapunique(character, "AP Physics CEM");
         }
         else{
             addapunique(character, course);
@@ -231,8 +231,8 @@ public class mainline {
             return 3;
         }
         else if(c.equals("AP Physics 1") || c.equals("AP Physics 1 & CM")
-                || c.equals("AP Physics 2") || c.equals("AP Physics 2 & CM")
-                || c.equals("AP Physics CM")){
+                || c.equals("AP Physics 2") || c.equals("AP Physics 2 & CEM")
+                || c.equals("AP Physics CM") || c.equals("AP Physics CEM")){
             return 2;
         }
         else if(c.equals("AP World History")){
@@ -965,7 +965,7 @@ public class mainline {
     /* AP成绩按专业重点AP数量给基础分；非5分扣分；非相关AP加分但有上限惩罚 */
     static String[] apforMajor(String major){
         if(major.equals("工程")){
-            return new String[]{"AP Calculus BC","AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CM","AP Physics CM","AP Chemistry","AP CSA","AP Statistics"};
+            return new String[]{"AP Calculus BC","AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CEM","AP Physics CEM","AP Physics CM","AP Chemistry","AP CSA","AP Statistics"};
         }
         if(major.equals("艺术")){
             return new String[]{"AP Art History","AP Music Theory","AP Language","AP Psychology"};
@@ -977,19 +977,19 @@ public class mainline {
             return new String[]{"AP Microeconomics","AP Macroeconomics","AP Statistics","AP Calculus BC","AP Psychology"};
         }
         if(major.equals("计算机")){
-            return new String[]{"AP CSA","AP Calculus BC","AP Statistics","AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CM","AP Physics CM"};
+            return new String[]{"AP CSA","AP Calculus BC","AP Statistics","AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CEM","AP Physics CEM","AP Physics CM"};
         }
         if(major.equals("数学")){
-            return new String[]{"AP Calculus BC","AP Statistics","AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CM","AP Physics CM","AP CSA"};
+            return new String[]{"AP Calculus BC","AP Statistics","AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CEM","AP Physics CEM","AP Physics CM","AP CSA"};
         }
         if(major.equals("物理")){
-            return new String[]{"AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CM","AP Physics CM","AP Calculus BC","AP Chemistry","AP CSA"};
+            return new String[]{"AP Physics 1","AP Physics 1 & CM","AP Physics 2","AP Physics 2 & CEM","AP Physics CEM","AP Physics CM","AP Calculus BC","AP Chemistry","AP CSA"};
         }
         if(major.equals("生物")){
             return new String[]{"AP Biology","AP Chemistry","AP Environmental Science","AP Psychology","AP Statistics"};
         }
         if(major.equals("化学")){
-            return new String[]{"AP Chemistry","AP Biology","AP Physics 1","AP Physics 2","AP Physics CM","AP Environmental Science","AP Calculus BC"};
+            return new String[]{"AP Chemistry","AP Biology","AP Physics 1","AP Physics 2","AP Physics 2 & CEM","AP Physics CEM","AP Physics CM","AP Environmental Science","AP Calculus BC"};
         }
         return new String[0];
     }
@@ -1004,7 +1004,7 @@ public class mainline {
     static boolean isStemAp(String course){
         return course.equals("AP Precalculus") || course.equals("AP Calculus BC") || course.equals("AP Statistics")
                 || course.equals("AP Physics 1") || course.equals("AP Physics 1 & CM")
-                || course.equals("AP Physics 2") || course.equals("AP Physics 2 & CM") || course.equals("AP Physics CM")
+                || course.equals("AP Physics 2") || course.equals("AP Physics 2 & CEM") || course.equals("AP Physics CEM") || course.equals("AP Physics CM")
                 || course.equals("AP Chemistry")
                 || course.equals("AP Biology") || course.equals("AP CSA") || course.equals("AP Environmental Science");
     }
