@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Mysterious Game — 网页版（纯 JavaScript，无 JVM）">
+  <title>Mysterious Game</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">
+        <h1>Mysterious Game</h1>
+        <span class="subtitle">Web Edition · 纯 JavaScript · 无需 Java 运行环境</span>
+      </div>
+      <div class="toolbar">
+        <button id="saveFileBtn" type="button" title="把当前完整游戏状态保存为本地 JSON 存档文件">保存到文件</button>
+        <button id="loadFileBtn" type="button" class="secondary" title="从本地 JSON 存档文件恢复完整游戏状态">从文件读档</button>
+        <button id="clearBtn" type="button" class="secondary" title="删除浏览器 localStorage 中的自动备份">清除浏览器备份</button>
+        <button id="reloadBtn" type="button" class="secondary" title="刷新页面">刷新页面</button>
+        <span id="saveStatus" class="status" role="status"></span>
+      </div>
+    </header>
+
+    <main id="log" aria-live="polite" aria-label="游戏文本"></main>
+
+    <section id="choices" aria-label="选项"></section>
+    <div id="choiceHint" class="hint" hidden></div>
+
+    <section id="inputrow">
+      <label for="answer" class="sr-only">输入</label>
+      <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入内容后按回车">
+      <button id="sendBtn" type="button">发送</button>
+    </section>
+    <input id="loadFileInput" type="file" accept=".json,application/json" hidden>
+
+    <footer id="footer">
+      存档可保存为本地 JSON 文件（推荐）；浏览器 localStorage 仅作为每日自动备份。此页面不包含任何 JVM / Java 代码。
+    </footer>
+  </div>
+  <script type="module" src="js/ui/app.js"></script>
+</body>
+</html>
