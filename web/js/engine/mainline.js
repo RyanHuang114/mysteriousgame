@@ -221,9 +221,9 @@ export function energysettle(character) {
     character.setMood(character.getMood() + 3);
   }
   if (character.getEnergy() < 0) {
-    main.print('你的精力透支了，心情值-10，生命值-10');
-    character.setMood(character.getMood() - 10);
-    character.setLive(character.getLive() - 10);
+    main.print('你的精力透支了，心情值-5，生命值-5');
+    character.setMood(character.getMood() - 5);
+    character.setLive(character.getLive() - 5);
   }
   character.updateDebuffTimers();
 }

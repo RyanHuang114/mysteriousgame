@@ -304,7 +304,7 @@ public class mainline {
     public static int dailyenergy(int live){
         return (live/10 - 1) / 2 + 3;
     }
-    /*每日精力结算：当天结束时精力为负，则心情值-10、生命值-10 */
+    /*每日精力结算：当天结束时精力为负，则心情值-5、生命值-5 */
     public static void energysettle(player character){
         main.print("今日精力剩余："+character.getEnergy());
         if(character.getEnergy()>0){
@@ -312,9 +312,9 @@ public class mainline {
             character.setMood(character.getMood()+3);
         }
         if(character.getEnergy()<0){
-            main.print("你的精力透支了，心情值-10，生命值-10");
-            character.setMood(character.getMood()-10);
-            character.setLive(character.getLive()-10);
+            main.print("你的精力透支了，心情值-5，生命值-5");
+            character.setMood(character.getMood()-5);
+            character.setLive(character.getLive()-5);
         }
         /* 按当天最终的生命/心情值更新debuff计时器 */
         character.updateDebuffTimers();
