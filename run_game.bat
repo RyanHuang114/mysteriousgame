@@ -25,8 +25,11 @@ if not "%REMOTE%"=="" if not "%REMOTE%"=="%LOCAL%" (
         set "BACKUP=%BACKUP: =%"
         mkdir "%BACKUP%"
         copy /y *.java "%BACKUP%" >nul 2>nul
+        if exist mysteriousgame xcopy /e /i /y mysteriousgame\* "%BACKUP%\mysteriousgame" >nul 2>nul
         copy /y version.txt start.txt 框架.txt run_game.command run_game.bat "%BACKUP%" >nul 2>nul
         copy /y "%SRC%\*.java" . >nul 2>nul
+        if not exist mysteriousgame mkdir mysteriousgame
+        if exist "%SRC%\mysteriousgame" xcopy /e /i /y "%SRC%\mysteriousgame\*" "mysteriousgame" >nul 2>nul
         copy /y "%SRC%\version.txt" . >nul 2>nul
         copy /y "%SRC%\start.txt" . >nul 2>nul
         copy /y "%SRC%\框架.txt" . >nul 2>nul
@@ -40,7 +43,7 @@ if not "%REMOTE%"=="" if not "%REMOTE%"=="%LOCAL%" (
 
 if not exist build mkdir build
 echo 正在编译...
-javac -encoding UTF-8 -d build *.java
+javac -encoding UTF-8 -sourcepath . -d build *.java
 if errorlevel 1 (
     echo 编译失败。如果刚更新过，可以从 backup_* 目录恢复旧源码。
     pause

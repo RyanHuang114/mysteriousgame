@@ -1,6 +1,7 @@
 package mysteriousgame;
-import java.util.Scanner;
 import java.util.ArrayList;
+import mysteriousgame.ui.GameUI;
+import mysteriousgame.ui.ConsoleUI;
 public class main {
     /*初次启动顺序：是否读档----否----创建角色----输入姓名---创建player---开始前说明(背景信息、控制台命令等)---
     调用mainline启动主线---显示玩家信息---启动计时循环 */
@@ -15,7 +16,12 @@ java -cp build mysteriousgame.main */
     public static int semester;
     public static ArrayList<String> dailyeventlist=new ArrayList<String>();    public static ArrayList<String> futureeventlist=new ArrayList<String>();
     public static ArrayList<Integer> futureeventtime=new ArrayList<Integer>();
-    public static gameinput input = new gameinput();
+    /* 显示/输入抽象层：事件逻辑只通过 main.print / main.input 使用它，不直接依赖 Swing/Scanner。 */
+    public static GameUI ui = new ConsoleUI();
+    /* 输入半边的旧名称；桌面启动时它与 ui 指向同一个界面对象。 */
+    public static GameUI input = ui;
+    /* 当前正在进行的玩家，供手动存档使用。 */
+    public static player currentplayer;
     public static boolean loadedgame=false;
     public static int startskipdate=0;
 
@@ -88,18 +94,52 @@ java -cp build mysteriousgame.main */
 
     /* 选项一次性全部输出，不走逐字打印 */
     public static void printoptions(String[] options){
-        for(int i=0; i<options.length; i++){
-            System.out.println(options[i]);
-        }
+        ui.printOptions(options);
     }
+
+    /* ==================== 入口与 UI 安装 ==================== */
+
+    /** 兼容旧入口：桌面版（Swing 窗口）。实现委托给 desktopLauncher。 */
     public static void main(String[] args){
-        gamewindow.start();
-        gameinput.enabled=false;
+        desktopLauncher.launch(args);
+    }
+
+    /** 当前界面抽象。 */
+    public static GameUI getUI(){
+        return ui;
+    }
+
+    /** 安装界面：同时作为输出、输入和手动存档回调的提供者。 */
+    public static void installUI(GameUI newUI){
+        if(newUI==null){
+            return;
+        }
+        ui=newUI;
+        input=newUI;
+        newUI.setSaveHandler(new java.util.function.BooleanSupplier(){
+            public boolean getAsBoolean(){
+                return manualsave();
+            }
+        });
+    }
+
+    /** 手动存档：保存当前 player + 完整时钟/事件列表；不消耗任何待输入内容。 */
+    public static boolean manualsave(){
+        player p=currentplayer;
+        if(p==null){
+            return false;
+        }
+        return savegame.save(p);
+    }
+
+    /** 运行游戏应用（更新日志/读档菜单/建角色/主循环）；不包含任何界面创建代码。 */
+    public static void runApp(){
+        input.setSkipEnabled(false);
         showupdatelog();
         
         String read="";
         while(true){
-            System.out.println("欢迎进入Mysterious Game, 您是否需要读档? (Y/N，输入skip可跳过若干天)");
+            println("欢迎进入Mysterious Game, 您是否需要读档? (Y/N，输入skip可跳过若干天)");
             read=input.nextLine();
             if(read.equals("skip")){
                 int target=input.nextSkipTarget(2025,9,1);
@@ -117,7 +157,7 @@ java -cp build mysteriousgame.main */
                 break;
             }
             else{
-                System.out.println("无法识别您的输入，请重新输入");
+                println("无法识别您的输入，请重新输入");
             }
         }
         if(read.equals("Y")){
@@ -145,7 +185,7 @@ java -cp build mysteriousgame.main */
         delay(500);
         print("让我们开始吧!");
         delay(250);
-        System.out.println("声明：本游戏与现实无关，不存在对现实人物/主体的任何损害，若游玩时感到不适，请及时退出");
+        println("声明：本游戏与现实无关，不存在对现实人物/主体的任何损害，若游玩时感到不适，请及时退出");
         delay();
         printline();
         futureeventlist.clear();
@@ -156,7 +196,8 @@ java -cp build mysteriousgame.main */
         input.close();
     }
     public static void game(player character){
-        gameinput.enabled=true;
+        input.setSkipEnabled(true);
+        currentplayer=character;
         if(!loadedgame){
             year=2025;
             month=9;
@@ -246,7 +287,7 @@ java -cp build mysteriousgame.main */
             delay();
             printline();
             }
-            catch(gameinput.SkipException e){
+            catch(GameUI.SkipException e){
                 dailyeventlist.clear();
                 continue;
             }
@@ -256,7 +297,7 @@ java -cp build mysteriousgame.main */
         showafterword();
         showdevelopers();
         showquery();
-        gameinput.enabled=false;
+        input.setSkipEnabled(false);
         print("您是否要重新开始游戏？(Y/N)");
         
         String read=main.input.nextLine();
@@ -311,7 +352,7 @@ java -cp build mysteriousgame.main */
     }
     public static void showquery(){
         print("感谢您的游玩，为了更好的体验，请您填写以下问卷");
-        System.out.println("https://v.wjx.cn/vm/mGGs4KT.aspx");
+        println("https://v.wjx.cn/vm/mGGs4KT.aspx");
     }
     public static void eventqueue(player character, ArrayList<String> events){
         if(mainline.isschoolday() && !mainline.isexamperiod()){
@@ -584,13 +625,13 @@ java -cp build mysteriousgame.main */
         show_playerinfo(character);
     }
     public static void show_time(){
-        System.out.println(year+"年"+month+"月"+day+"日 "+mainline.weekdayname(mainline.weekday(year,month,day))+"，"+grade+"年级第"+semester+"学期");
+        println(year+"年"+month+"月"+day+"日 "+mainline.weekdayname(mainline.weekday(year,month,day))+"，"+grade+"年级第"+semester+"学期");
     }
     public static void show_playerinfo(player character){
-        System.out.println("生命值:"+character.getLive()+"/"+character.getLive_max()+" 心情值:"+character.getMood()+"/"+character.getMood_max()+" GPA:"+String.format("%.2f", character.getLastsemestergpa())+" 身份:"+character.getNationality()+" 金钱:"+character.getMoney());
+        println("生命值:"+character.getLive()+"/"+character.getLive_max()+" 心情值:"+character.getMood()+"/"+character.getMood_max()+" GPA:"+String.format("%.2f", character.getLastsemestergpa())+" 身份:"+character.getNationality()+" 金钱:"+character.getMoney());
     }
     public static void printline(){
-        System.out.println("----------------------------------------------------------");
+        println("----------------------------------------------------------");
     }
     public static void delay(int ms) {
 
@@ -612,29 +653,17 @@ java -cp build mysteriousgame.main */
         }
 
     }
+    /* ==================== 输出门面：事件逻辑只依赖 ui 抽象 ==================== */
+
     public static void print(String text) {
-
-    gamewindow.skipLine=false;
-    for (int i = 0; i < text.length(); i++) {
-
-        System.out.print(text.charAt(i));
-
-        if (gamewindow.skipLine) {
-            if (i + 1 < text.length()) {
-                System.out.print(text.substring(i + 1));
-            }
-            break;
-        }
-
-        try {
-            Thread.sleep(25);
-        }
-        catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return;
-        }
+        ui.print(text);
     }
 
-    System.out.println();
+    public static void println(String text) {
+        ui.println(text);
+    }
+
+    public static void newline() {
+        ui.newline();
     }
 }

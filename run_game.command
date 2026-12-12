@@ -25,10 +25,18 @@ if [ -n "$REMOTE_VERSION" ] && [ "$REMOTE_VERSION" != "$LOCAL_VERSION" ]; then
                 BACKUP_DIR="backup_$(date +%Y%m%d_%H%M%S)"
                 mkdir -p "$BACKUP_DIR"
                 cp -f *.java "$BACKUP_DIR" 2>/dev/null
+                if [ -d mysteriousgame ]; then
+                    mkdir -p "$BACKUP_DIR/mysteriousgame"
+                    cp -R mysteriousgame/. "$BACKUP_DIR/mysteriousgame/" 2>/dev/null
+                fi
                 for f in version.txt start.txt 框架.txt run_game.command run_game.bat; do
                     [ -f "$f" ] && cp -f "$f" "$BACKUP_DIR" 2>/dev/null
                 done
                 cp -f "$NEW_SRC"/*.java . 2>/dev/null
+                if [ -d "$NEW_SRC/mysteriousgame" ]; then
+                    mkdir -p mysteriousgame
+                    cp -R "$NEW_SRC/mysteriousgame/." mysteriousgame/ 2>/dev/null
+                fi
                 for f in version.txt start.txt 框架.txt run_game.command run_game.bat; do
                     [ -f "$NEW_SRC/$f" ] && cp -f "$NEW_SRC/$f" . 2>/dev/null
                 done
@@ -56,7 +64,8 @@ NEED_BUILD=0
 if [ ! -f build/mysteriousgame/main.class ]; then
     NEED_BUILD=1
 else
-    for f in *.java; do
+    for f in *.java mysteriousgame/*/*.java; do
+        [ -f "$f" ] || continue
         if [ "$f" -nt build/mysteriousgame/main.class ]; then
             NEED_BUILD=1
             break
@@ -65,7 +74,7 @@ else
 fi
 if [ "$NEED_BUILD" -eq 1 ]; then
     echo "正在编译..."
-    if ! javac -encoding UTF-8 -d build *.java; then
+    if ! javac -encoding UTF-8 -sourcepath . -d build *.java; then
         echo "编译失败。如果刚更新过，可以从 backup_* 目录恢复旧源码。"
         read -r -p "按回车退出..." _
         exit 1

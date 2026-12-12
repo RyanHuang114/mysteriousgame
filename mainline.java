@@ -300,9 +300,9 @@ public class mainline {
             character.setDailygain(idx, character.getDailygain(idx)+value);
         }
     }
-    /*每日精力池：生命值/10-1，再在现有基础上减半（整数向下取整） */
+    /*每日精力池：生命值/10-1，再在现有基础上减半（整数向下取整），最后+3 */
     public static int dailyenergy(int live){
-        return (live/10 - 1) / 2;
+        return (live/10 - 1) / 2 + 3;
     }
     /*每日精力结算：当天结束时精力为负，则心情值-10、生命值-10 */
     public static void energysettle(player character){
@@ -1407,11 +1407,11 @@ public class mainline {
         if(semester==1){
             main.print("期中考试：11月25日、26日、27日（11月28日出分）");
             main.print("期末考试：1月14日、15日、16日（1月19日出分）");
-            System.out.println();
+            main.newline();
         } else {
             main.print("期中考试：3月5日、6日、9日（3月10日出分）");
             main.print("期末考试：6月19日、22日、23日（6月24日出分）");
-            System.out.println();
+            main.newline();
         }
     }
 

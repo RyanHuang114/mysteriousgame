@@ -7,6 +7,10 @@ A backup of the old source is created in a backup_* folder before any update.
 Manual start:
 start powershell
 cd to mysteriousgame file
-run command in powershell: javac -encoding UTF-8 -d build *.java
+run command in powershell: javac -encoding UTF-8 -sourcepath . -d build *.java
 run command in powershell: java -cp build mysteriousgame.main
 if you want to check the saved game, go to user/username/.mysteriousgame, there will be a json file, which is your saved game.
+entry points:
+  desktop: java -cp build mysteriousgame.main  (or mysteriousgame.desktopLauncher)
+  console: java -cp build mysteriousgame.consoleLauncher   (add --fast to disable typing delay)
+the save file location is unchanged (~/.mysteriousgame/save.json); the JSON format is now version 3 and still reads version 2 files and old save.dat files.
