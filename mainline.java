@@ -1141,7 +1141,7 @@ public class mainline {
         double ap=apscorecomponent(character);
         double luck=character.getLuckiness()*0.1;
         double breadth=breadthscore(character);
-        double difficulty=c.getSchooldifficulty()*10 + character.getMajordifficulty()*10;
+        double difficulty=c.getSchooldifficulty()*5 + character.getMajordifficulty()*5;
         return gpa+essay+sat+toefl+research+contest+club+other+ap+luck+breadth-difficulty;
     }
     /*12/1~12/15结算当天的早申结果：ED先，ED offer直接结束游戏 */
