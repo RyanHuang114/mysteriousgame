@@ -81,11 +81,6 @@ public class specialevent {
         questions.add(new question("AP Music Theory", "C大调的主音是哪个音？", "C"));
         questions.add(new question("AP Music Theory", "一个八度包含多少个半音？", "12"));
         questions.add(new question("AP Music Theory", "4/4拍每小节有几拍？", "4"));
-
-        /* AP Seminar（额外课程） */
-        questions.add(new question("AP Seminar", "研究者自己收集的访谈资料属于哪类资料？", "一手资料"));
-        questions.add(new question("AP Seminar", "用来支持论点的数据或事实称为什么？", "证据"));
-        questions.add(new question("AP Seminar", "AP Seminar团队项目需要提交书面报告和什么？", "展示"));
     }
 
     /* ==================== 需要玩家做选择的特殊事件 ==================== */
@@ -333,7 +328,18 @@ public class specialevent {
     /* 事件2：同学提问；问题列表为空时走“只写问题”的通用分支 */
     static void eventClassmateQuestion(player character){
         ArrayList<classmate> classmates=character.getClassmates();
-        ArrayList<String> courses=character.getsubjects();
+        ArrayList<String> allcourses=character.getsubjects();
+        ArrayList<String> courses=new ArrayList<String>();
+        for(int i=0; i<allcourses.size(); i++){
+            String course=allcourses.get(i);
+            int sidx=mainline.subjectindex(character, course);
+            String subject=character.getSubjectname(sidx);
+            /* AP Seminar 不作为同学提问的学科 */
+            if(subject.equals("AP Seminar")){
+                continue;
+            }
+            courses.add(course);
+        }
         if(classmates.isEmpty() || courses.isEmpty()){
             return;
         }
