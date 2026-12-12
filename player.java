@@ -700,8 +700,8 @@ public class player implements java.io.Serializable {
         this.name=name;
         int ran= (int)(Math.random()*3);
         if(ran==0){
-            mood=80;
-            mood_max=80;
+            mood=110;
+            mood_max=110;
         }
         else if(ran==1){
             mood=100;
@@ -713,8 +713,8 @@ public class player implements java.io.Serializable {
         }
         ran= (int)(Math.random()*3);
         if(ran==0){
-            live=80;
-            live_max=80;
+            live=110;
+            live_max=110;
         }
         else if(ran==1){
             live=100;
