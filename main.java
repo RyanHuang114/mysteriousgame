@@ -280,9 +280,28 @@ java -cp build mysteriousgame.main */
                 checkevent(character, event);
                 continue;
             }
+            if(event.equals("上课") && character.isSeriousweek()){
+                int today=main.year*10000+main.month*100+main.day;
+                if(today<=character.getSeriousweekend()){
+                    checkevent(character, event);
+                    continue;
+                }
+                character.setSeriousweek(false);
+            }
             print("你发现了一个事件/任务，请选择是否接受(Y/N):"+event);
             String read=main.input.nextLine();
             if(read.equals("Y")){
+                if(event.equals("上课") && mainline.weekday(main.year, main.month, main.day)==0
+                        && !character.isSeriousweek()){
+                    print("这一周都认真上课吗？(Y/N)");
+                    String week=main.input.nextLine();
+                    if(week.equals("Y")){
+                        character.setSeriousweek(true);
+                        int w=mainline.weekday(main.year, main.month, main.day);
+                        character.setSeriousweekend(mainline.adddays(main.year, main.month, main.day, 6-w));
+                        print("这一周你都会认真上课。");
+                    }
+                }
                 checkevent(character, event);
             }
             

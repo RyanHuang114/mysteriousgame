@@ -411,6 +411,21 @@ public class player implements java.io.Serializable {
     public void setapdone(boolean apdone) {
         this.apdone = apdone;
     }
+    /* 认真上课周：周一确认后，本周上课自动选择认真上课 */
+    private boolean seriousweek;
+    public boolean isSeriousweek() {
+        return seriousweek;
+    }
+    public void setSeriousweek(boolean seriousweek) {
+        this.seriousweek = seriousweek;
+    }
+    private int seriousweekend;
+    public int getSeriousweekend() {
+        return seriousweekend;
+    }
+    public void setSeriousweekend(int seriousweekend) {
+        this.seriousweekend = seriousweekend;
+    }
     /*活动列表 */
     private ArrayList<String> contestlist=new ArrayList<String>();
     private ArrayList<String> researchlist=new ArrayList<String>();

@@ -78,11 +78,11 @@ public class research {
         }
     }
 
-    /* 每天结束时扫描：学科熟练度>=75，且没有排除/已开始/待询问/冷却/无主题，则进入下一天的待询问列表 */
+    /* 每天结束时扫描：学科熟练度>=70，且没有排除/已开始/待询问/冷却/无主题，则进入下一天的待询问列表 */
     public static void scan(player character){
         int today=main.year*10000+main.month*100+main.day;
         for(int i=0; i<character.getSubjectexpSize(); i++){
-            if(character.getSubjectexp(i)<75){
+            if(character.getSubjectexp(i)<70){
                 continue;
             }
             String subject=researchsubject(character.getSubjectname(i));
@@ -108,7 +108,7 @@ public class research {
     /* 询问是否做某学科科研 */
     static void offer(player character, String subject){
         character.getPendingresearch().remove(subject);
-        main.print("你的"+subject+"熟练度已经达到75，是否要做"+subject+"方向的科研？(Y/N)");
+        main.print("你的"+subject+"熟练度已经达到70，是否要做"+subject+"方向的科研？(Y/N)");
         String read=main.input.nextLine();
         if(!read.equals("Y")){
             main.print("是否以后不考虑这一学科的科研？(Y/N)");

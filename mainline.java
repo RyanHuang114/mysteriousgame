@@ -164,17 +164,24 @@ public class mainline {
             start=0;
         }
         int ran=(int)(Math.random()*7+3);
+        boolean serious=character.isSeriousweek()
+                && main.year*10000+main.month*100+main.day<=character.getSeriousweekend();
         for(int i=2; i<ran; i++){
             int courseidx=start+(int)(Math.random()*(character.getsubjects().size()-start));
             main.print("今天你的第"+(i-1)+"门课是："+character.getsubjects(courseidx));
-            main.print("你选择(输入序号)：");
-            String[] lessopts=new String[lesson.length];
-            for(int j=0; j<lesson.length; j++){
-                lessopts[j]=(j+1)+"."+lesson[j];
+            int choice;
+            if(serious){
+                choice=1;
             }
-            main.printoptions(lessopts);
-            
-            int choice=main.input.nextInt(1, 5);
+            else{
+                main.print("你选择(输入序号)：");
+                String[] lessopts=new String[lesson.length];
+                for(int j=0; j<lesson.length; j++){
+                    lessopts[j]=(j+1)+"."+lesson[j];
+                }
+                main.printoptions(lessopts);
+                choice=main.input.nextInt(1, 5);
+            }
             int subjectidx=subjectindex(character, character.getsubjects(courseidx));
             character.setEnergy(character.getEnergy()-1); /*每上一节课消耗1点精力，可以扣成负数*/
             if(choice==1){
