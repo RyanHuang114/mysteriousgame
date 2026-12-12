@@ -203,6 +203,12 @@ java -cp build mysteriousgame.main */
                 print("今天是学期的第一天，你收到了校历:");
                 mainline.schedule(2);
             }
+            if(month==5 && day==1 && grade<12 && !character.isapdone()){
+                print("AP考试月来了，你正在参加AP考试");
+                character.setapdone(true);
+                mainline.skipsetdate(year, 6, 1);
+                continue;
+            }
             dailyeventlist.clear();
             dailyeventlist=mainline.findevents(character, month,day);
             character.setEnergy(character.getLive()/10 - 1);
@@ -268,7 +274,8 @@ java -cp build mysteriousgame.main */
         for(int i=0; i<events.size(); i++){
             String event=events.get(i);
             if(event.equals("期中考试") || event.equals("期中出分")
-                    || event.equals("期末考试") || event.equals("期末出分")){
+                    || event.equals("期末考试") || event.equals("期末出分")
+                    || event.equals("AP报名") || event.equals("AP出分")){
                 checkevent(character, event);
                 continue;
             }
@@ -307,6 +314,12 @@ java -cp build mysteriousgame.main */
         else if(event.equals("期末出分")){
             mainline.finalexam(character);
         }
+        else if(event.equals("AP报名")){
+            mainline.apregistration(character);
+        }
+        else if(event.equals("AP出分")){
+            mainline.apresults(character);
+        }
         else if(event.equals("SAT(stupid american test)")){
             mainline.sat(character);
         }
@@ -342,6 +355,13 @@ java -cp build mysteriousgame.main */
                     if(isapchoosable(character, i)){
                         apoptions.add((i+1)+". "+subjectsap[i]);
                     }
+                }
+            }
+        }
+        if(grade==11){
+            for(int i=11; i<subjectsap.length; i++){
+                if(isapchoosable(character, i)){
+                    apoptions.add((i+1)+". "+subjectsap[i]);
                 }
             }
         }
@@ -405,7 +425,7 @@ java -cp build mysteriousgame.main */
         print("现在你需要选择一门Elective课程，请在下列选项中选择一个(输入序号)");
         ArrayList<String> eleoptions=new ArrayList<String>();
         if(grade==10){
-            for(int i=0; i<2; i++){
+            for(int i=0; i<subjectselective.length; i++){
                 if(electivechoosable(character, i)){
                     eleoptions.add((i+1)+". "+subjectselective[i]);
                 }
@@ -457,6 +477,9 @@ java -cp build mysteriousgame.main */
         if(idx==9 || idx==10){
             return grade==11 && !isbio(character);
         }
+        if(idx>=11 && idx<subjectsap.length){
+            return grade==11;
+        }
         return false;
     }
 
@@ -481,15 +504,15 @@ java -cp build mysteriousgame.main */
             return false;
         }
         if(grade==10){
-            return idx<2;
+            return idx==0 || idx==1 || idx==4;
         }
-        return idx>=2;
+        return idx==2 || idx==3;
     }
     public static String[] subjectsap={"AP Chemistry","AP Physics 1","AP Physics 1 & CM","AP CSA", "AP Psychology","AP World History","AP Music Theory","AP Microeconomics", "AP Biology", 
-        "AP Human Geography", "AP Macroeconomics"
+        "AP Human Geography", "AP Macroeconomics", "AP Environmental Science", "AP European History", "AP Art History"
     };
     public static String[] subjectsmath={"AP Precalculus", "AP Calculus BC", "AP Statistics"};
-    public static String[] subjectselective={"Discrete Mathematics", "Biology", "AP Seminar", "Linear Algebra"};
+    public static String[] subjectselective={"Discrete Mathematics", "Biology", "AP Seminar", "Linear Algebra", "有机化学"};
     public static boolean isbio(player character){
         if(character.getsubjects().contains("Biology")){
             return true;

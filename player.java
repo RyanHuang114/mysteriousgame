@@ -389,6 +389,28 @@ public class player implements java.io.Serializable {
     public void setGradecoursestart(int gradecoursestart) {
         this.gradecoursestart = gradecoursestart;
     }
+    /* AP考试：本学年报名的AP科目、AP成绩、5月考试是否已跳过 */
+    private ArrayList<String> apregistered;
+    public ArrayList<String> getApregistered() {
+        if(apregistered == null){
+            apregistered = new ArrayList<String>();
+        }
+        return apregistered;
+    }
+    private ArrayList<String> apscores;
+    public ArrayList<String> getApscores() {
+        if(apscores == null){
+            apscores = new ArrayList<String>();
+        }
+        return apscores;
+    }
+    private boolean apdone;
+    public boolean isapdone() {
+        return apdone;
+    }
+    public void setapdone(boolean apdone) {
+        this.apdone = apdone;
+    }
     /*活动列表 */
     private ArrayList<String> contestlist=new ArrayList<String>();
     private ArrayList<String> researchlist=new ArrayList<String>();
@@ -710,6 +732,7 @@ public class player implements java.io.Serializable {
         lastsemestergpa=0.0;
         lastexamgpa=0.0;
         gradecoursestart=0;
+        apdone=false;
         
     }
     

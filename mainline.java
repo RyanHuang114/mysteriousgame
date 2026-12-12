@@ -39,12 +39,108 @@ public class mainline {
         else if(issat()){
             events.add("SAT(stupid american test)");
         }
+        else if(month==12 && day==1){
+            events.add("AP报名");
+        }
+        else if(month==7 && day==3){
+            events.add("AP出分");
+        }
 
         return events;
     }
     public static boolean issat(){
         /*sat逻辑没写完 */
         return false;
+    }
+    /* 本学年选择的AP课程（用于AP报名） */
+    public static ArrayList<String> currentapcourses(player character){
+        ArrayList<String> list=new ArrayList<String>();
+        for(int i=character.getGradecoursestart(); i<character.getsubjects().size(); i++){
+            String course=character.getsubjects().get(i);
+            if(course.startsWith("AP ")){
+                list.add(course);
+            }
+        }
+        return list;
+    }
+    public static void apregistration(player character){
+        character.getApregistered().clear();
+        character.setapdone(false);
+        ArrayList<String> apcourses=currentapcourses(character);
+        if(apcourses.isEmpty()){
+            main.print("你本学年没有选择AP课程，无法报考AP考试。");
+            return;
+        }
+        main.print("AP考试报名：本学年你选择了以下AP课程。");
+        String[] opts=new String[apcourses.size()];
+        for(int i=0; i<apcourses.size(); i++){
+            opts[i]=(i+1)+". "+apcourses.get(i);
+        }
+        main.printoptions(opts);
+        main.print("请输入要报考的序号（空格分隔；all=全部；0=不报考）：");
+        String read=main.input.nextLine().trim();
+        if(read.isEmpty() || read.equals("0")){
+            main.print("你决定不报考AP考试。");
+            return;
+        }
+        if(read.equalsIgnoreCase("all")){
+            for(int i=0; i<apcourses.size(); i++){
+                character.getApregistered().add(apcourses.get(i));
+            }
+        }
+        else{
+            String[] parts=read.split("\\s+");
+            for(int i=0; i<parts.length; i++){
+                try{
+                    int idx=Integer.parseInt(parts[i]);
+                    if(idx>=1 && idx<=apcourses.size()){
+                        String course=apcourses.get(idx-1);
+                        if(!character.getApregistered().contains(course)){
+                            character.getApregistered().add(course);
+                        }
+                    }
+                }
+                catch(Exception e){
+                }
+            }
+        }
+        if(character.getApregistered().isEmpty()){
+            main.print("没有选择有效的AP科目，本次不报考。");
+        }
+        else{
+            main.print("你已报考："+joinlist(character.getApregistered()));
+        }
+    }
+    public static int apscore(double exp){
+        if(exp>=90){
+            return 5;
+        }
+        if(exp>=80){
+            return 4;
+        }
+        if(exp>=70){
+            return 3;
+        }
+        if(exp>=60){
+            return 2;
+        }
+        return 1;
+    }
+    public static void apresults(player character){
+        if(character.getApregistered().isEmpty()){
+            main.print("你今年没有参加AP考试。");
+            return;
+        }
+        main.print("AP成绩公布了：");
+        for(int i=0; i<character.getApregistered().size(); i++){
+            String course=character.getApregistered().get(i);
+            int sidx=subjectindex(character, course);
+            double exp=character.getSubjectexp(sidx);
+            int score=apscore(exp);
+            character.getApscores().add(course+"："+score);
+            main.print(course+"：AP "+score+"分");
+        }
+        character.getApregistered().clear();
     }
     public static void dailylesson(player character){
         String[] lesson={"认真上课", "上课睡觉", "上课玩手机", "逃课", "上课写作业"};
@@ -117,10 +213,16 @@ public class mainline {
         else if(c.equals("AP Chemistry")){
             return 3;
         }
+        else if(c.equals("有机化学")){
+            return 3;
+        }
         else if(c.equals("AP Physics 1") || c.equals("AP Physics 1 & CM")){
             return 2;
         }
         else if(c.equals("AP World History")){
+            return 5;
+        }
+        else if(c.equals("AP European History") || c.equals("AP Art History")){
             return 5;
         }
         else if(c.equals("历史")){
@@ -136,6 +238,9 @@ public class mainline {
             return 7;
         }
         else if(c.equals("AP Biology") || c.equals("Biology")){
+            return 4;
+        }
+        else if(c.equals("AP Environmental Science")){
             return 4;
         }
         else if(c.equals("AP Precalculus") || c.equals("AP Calculus BC") || c.equals("AP Statistics")
