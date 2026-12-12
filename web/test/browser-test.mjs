@@ -551,6 +551,24 @@ async function main() {
       { before: [beforeBad.year, beforeBad.month, beforeBad.day], after: [afterBad.year, afterBad.month, afterBad.day] },
     );
 
+    /* ---------- typewriter: clicking the log completes the current line ---------- */
+    await session.send('Page.navigate', { url: 'http://127.0.0.1:' + serverPort + '/' });
+    await waitFor(session, `typeof window.__mg !== 'undefined'`, 20000, 'typewriter page loaded');
+    await waitFor(
+      session,
+      `Array.from(document.querySelectorAll('#log .line')).some(e => e.textContent.startsWith('Mysterioug Game') && e.textContent.length > 5 && e.textContent.length < 25)`,
+      15000,
+      'typewriter line in progress',
+    );
+    await session.evaluate(`document.getElementById('log').click()`);
+    const completed = await waitFor(
+      session,
+      `Array.from(document.querySelectorAll('#log .line')).some(e => e.textContent === 'Mysterioug Game v1.1.0 更新日志')`,
+      5000,
+      'typewriter line completed by click',
+    );
+    check('click on log immediately completes the typing line', completed === true);
+
     console.log('\nBROWSER TEST SUMMARY: ' + (checks.length - failures) + '/' + checks.length + ' checks passed');
     if (failures > 0) process.exitCode = 1;
   } catch (e) {

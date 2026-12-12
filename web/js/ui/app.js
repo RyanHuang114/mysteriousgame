@@ -54,6 +54,7 @@ let gameFinished = false;
 let autoAnswerOnce = null;
 let outputChain = Promise.resolve();
 let typeGeneration = 0;
+let currentTypedLine = null;
 
 function isNearBottom() {
   return logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
@@ -91,12 +92,20 @@ function appendTypedLine(text, cssClass) {
     return Promise.resolve();
   }
   return new Promise((resolve) => {
+    let finished = false;
     let i = 0;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      div.textContent = display;
+      if (currentTypedLine && currentTypedLine.div === div) currentTypedLine = null;
+      if (isNearBottom()) scrollToBottom();
+      resolve();
+    }
+    currentTypedLine = { div, finish };
     function tick() {
-      if (gen !== typeGeneration || i >= display.length) {
-        resolve();
-        return;
-      }
+      if (finished) return;
+      if (gen !== typeGeneration || i >= display.length) { finish(); return; }
       div.textContent += display.charAt(i);
       i++;
       if (isNearBottom()) scrollToBottom();
@@ -142,6 +151,7 @@ io.out = (text, kind = 'instant') => {
 io.clear = () => {
   typeGeneration++;
   outputChain = Promise.resolve();
+  currentTypedLine = null;
   logEl.innerHTML = '';
   currentLines = [];
   pendingLines = [];
@@ -153,6 +163,13 @@ io.onSave = ({ auto, ok, savedAt }) => {
     setStatus('自动备份失败（localStorage 不可用或空间不足）', 'warn');
   }
 };
+
+/* Original Swing behavior: clicking the text area immediately prints the
+ * remainder of the currently typing line (the next line still types). */
+logEl.addEventListener('click', () => {
+  if (currentTypedLine) currentTypedLine.finish();
+  if (!answerEl.disabled) answerEl.focus();
+});
 
 /* ==================== option detection ==================== */
 function nonEmptyLines(lines) {
