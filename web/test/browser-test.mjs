@@ -261,7 +261,7 @@ async function main() {
     await session.send('Runtime.enable');
     /* allow downloads (used by the <a download> fallback) */
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true });
-    await session.send('Page.navigate', { url: 'http://127.0.0.1:' + serverPort + '/' });
+    await session.send('Page.navigate', { url: 'http://127.0.0.1:' + serverPort + '/?fast=1' });
 
     await waitFor(session, `typeof window.__mg !== 'undefined'`, 20000, 'page module loaded');
     await waitFor(session, `window.__mg && window.__mg.askCount >= 1 && !!window.__mg.pending`, 30000, 'first input request');
@@ -300,8 +300,8 @@ async function main() {
     await waitFor(session, `window.__mg.pending && window.__mg.pending.type === 'number'`, 10000, 'AP menu ask');
     st = await pendingState(session);
     check('8-option AP menu does NOT render buttons (<=6 rule)', st.buttons.length === 0, st.buttons);
-    check('8-option AP menu shows text-input hint', st.hint.includes('超过') || st.inputPlaceholder.includes('序号'), {
-      hint: st.hint,
+    check('8-option AP menu uses text input without yellow hint', st.buttons.length === 0 && st.inputPlaceholder.includes('序号'), {
+      buttons: st.buttons,
       placeholder: st.inputPlaceholder,
     });
     await sendText(session, '2');

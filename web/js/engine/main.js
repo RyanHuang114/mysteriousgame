@@ -1,9 +1,10 @@
 /* main.java ported 1:1 — startup flow, game loop, menus, output helpers.
  *
  * Engine layer: no DOM / browser APIs. Output goes through io.out, input
- * through io.ask.  The typing animation and the Thread.sleep() delays of the
- * desktop build are presentation-only and are dropped here (text content and
- * ordering are unchanged).
+ * through io.ask.  main.print lines are emitted as 'typed' (the UI types them
+ * character by character, matching the desktop 25ms print animation);
+ * printoptions/printline/println lines are emitted as 'instant' and must
+ * appear immediately, exactly as their Java counterparts did.
  */
 
 import * as mainline from './mainline.js';
@@ -36,13 +37,13 @@ export const main = {
   character: null,
 
   print(text) {
-    emitLine(text);
+    emitLine(text, 'typed');
   },
   printoptions(options) {
-    for (let i = 0; i < options.length; i++) emitLine(options[i]);
+    for (let i = 0; i < options.length; i++) emitLine(options[i], 'instant');
   },
   printline() {
-    emitLine('----------------------------------------------------------');
+    emitLine('----------------------------------------------------------', 'instant');
   },
   showupdatelog() {
     showupdatelog();

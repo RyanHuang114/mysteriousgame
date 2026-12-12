@@ -1,7 +1,9 @@
 /* Engine <-> host boundary.
  *
  * The engine never touches the DOM.  The UI installs handlers here:
- *   io.out(text)                 - one line of game output (without newline)
+ *   io.out(text, kind)           - one line of game output (without newline)
+ *                                  kind: 'typed' (main.print, typewriter)
+ *                                        'instant' (printline/printoptions/println)
  *   io.ask(request)              -> Promise<string>  - request one line of input
  *   io.storage.loadSave()        -> string|null      - read persisted save JSON
  *   io.storage.writeSave(json)   -> boolean          - persist save JSON
@@ -26,8 +28,8 @@ export const io = {
   },
 };
 
-export function emitLine(text) {
-  if (io.out) io.out(String(text));
+export function emitLine(text, kind = 'instant') {
+  if (io.out) io.out(String(text), kind);
 }
 
 export function askInput(request) {

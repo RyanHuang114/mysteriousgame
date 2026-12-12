@@ -21,6 +21,7 @@ public class specialevent {
         questions.add(new question("数学", "3的平方是多少？", "9"));
         questions.add(new question("数学", "三角形的内角和是多少度？", "180"));
         questions.add(new question("数学", "sin30°的值是多少（用小数表示）？", "0.5"));
+        questions.add(new question("数学", "All pink elephants can fly (T/F)", "T"));
 
         /* 物理 */
         questions.add(new question("物理", "标准大气压下水的沸点是多少摄氏度？", "100"));

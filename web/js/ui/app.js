@@ -16,10 +16,10 @@ import * as engine from '../engine/main.js';
 
 const SAVE_KEY = 'mysteriousgame.save';
 const MAX_OPTION_BUTTONS = 6;
+const TYPE_DELAY_MS = new URLSearchParams(window.location.search).has('fast') ? 0 : 25;
 
 const logEl = document.getElementById('log');
 const choicesEl = document.getElementById('choices');
-const choiceHintEl = document.getElementById('choiceHint');
 const answerEl = document.getElementById('answer');
 const sendBtn = document.getElementById('sendBtn');
 const saveFileBtn = document.getElementById('saveFileBtn');
@@ -52,6 +52,8 @@ let currentRequest = null;
 let askCount = 0;
 let gameFinished = false;
 let autoAnswerOnce = null;
+let outputChain = Promise.resolve();
+let typeGeneration = 0;
 
 function isNearBottom() {
   return logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
@@ -70,6 +72,46 @@ function appendLine(text, cssClass) {
   pendingLines.push(text);
   mdebug.lines = currentLines;
   if (isNearBottom()) scrollToBottom();
+}
+
+/* main.print() lines are typed character-by-character like the desktop build.
+ * printline()/printoptions() lines are emitted as instant lines. */
+function appendTypedLine(text, cssClass) {
+  const display = text === '' ? '\u00a0' : text;
+  const div = document.createElement('div');
+  div.className = 'line' + (cssClass ? ' ' + cssClass : '');
+  logEl.appendChild(div);
+  currentLines.push(text);
+  pendingLines.push(text);
+  mdebug.lines = currentLines;
+  const gen = typeGeneration;
+  if (isNearBottom()) scrollToBottom();
+  if (display === '\u00a0') {
+    div.textContent = display;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let i = 0;
+    function tick() {
+      if (gen !== typeGeneration || i >= display.length) {
+        resolve();
+        return;
+      }
+      div.textContent += display.charAt(i);
+      i++;
+      if (isNearBottom()) scrollToBottom();
+      setTimeout(tick, TYPE_DELAY_MS);
+    }
+    tick();
+  });
+}
+
+function appendOutputLine(text, kind) {
+  if (kind === 'typed') {
+    return appendTypedLine(text);
+  }
+  appendLine(text);
+  return Promise.resolve();
 }
 
 function setStatus(text, kind) {
@@ -92,10 +134,14 @@ function saveFileTimestamp(iso) {
   return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
 }
 
-io.out = (text) => {
-  appendLine(String(text));
+io.out = (text, kind = 'instant') => {
+  const line = String(text);
+  outputChain = outputChain.then(() => appendOutputLine(line, kind));
+  return outputChain;
 };
 io.clear = () => {
+  typeGeneration++;
+  outputChain = Promise.resolve();
   logEl.innerHTML = '';
   currentLines = [];
   pendingLines = [];
@@ -148,8 +194,6 @@ function detectOptions(lines, request) {
 
 function clearChoices() {
   choicesEl.innerHTML = '';
-  choiceHintEl.hidden = true;
-  choiceHintEl.textContent = '';
 }
 
 function addChoiceButton(label, value, cssClass) {
@@ -181,8 +225,6 @@ function renderChoices(request) {
       for (const opt of options) addChoiceButton(opt.text, String(opt.num));
       answerEl.placeholder = '点击上方选项，或在输入框输入序号';
     } else {
-      choiceHintEl.hidden = false;
-      choiceHintEl.textContent = `共有 ${options.length} 个选项（超过 ${MAX_OPTION_BUTTONS} 个），请在输入框输入序号。`;
       answerEl.placeholder = request.min !== undefined
         ? `请输入 ${request.min}-${request.max} 之间的序号`
         : '请输入序号';
@@ -220,22 +262,27 @@ function submitAnswer(value) {
 
 io.ask = (request) => {
   askCount++;
-  currentRequest = request;
-  mdebug.pending = request;
-  mdebug.askCount = askCount;
   return new Promise((resolve) => {
     pendingResolve = resolve;
-    if (autoAnswerOnce !== null) {
-      const value = autoAnswerOnce;
-      autoAnswerOnce = null;
-      /* Auto-answer is used by the "load from file" flow to pick Y at the
-       * 读档 prompt without requiring an extra click. */
-      setTimeout(() => submitAnswer(value), 0);
-      return;
-    }
-    renderChoices(request);
-    answerEl.disabled = false;
-    answerEl.focus();
+    /* Wait for the typewriter to finish the preceding output before showing
+     * the pending input (and its choice buttons). */
+    outputChain.then(() => {
+      if (pendingResolve !== resolve) return;
+      if (autoAnswerOnce !== null) {
+        const value = autoAnswerOnce;
+        autoAnswerOnce = null;
+        /* Auto-answer is used by the "load from file" flow to pick Y at the
+         * 读档 prompt without requiring an extra click. */
+        submitAnswer(value);
+        return;
+      }
+      currentRequest = request;
+      mdebug.pending = request;
+      mdebug.askCount = askCount;
+      renderChoices(request);
+      answerEl.disabled = false;
+      answerEl.focus();
+    });
   });
 };
 

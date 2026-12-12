@@ -19,6 +19,7 @@ addQuestion('文学', '英语中“文学”的单词是什么？', 'literature'
 addQuestion('数学', '3的平方是多少？', '9');
 addQuestion('数学', '三角形的内角和是多少度？', '180');
 addQuestion('数学', 'sin30°的值是多少（用小数表示）？', '0.5');
+addQuestion('数学', 'All pink elephants can fly (T/F)', 'T');
 addQuestion('物理', '标准大气压下水的沸点是多少摄氏度？', '100');
 addQuestion('物理', '高中物理中重力加速度g通常取多少m/s²？', '9.8');
 addQuestion('物理', '质量2kg、速度3m/s的物体动能是多少焦耳？', '9');
