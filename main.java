@@ -21,15 +21,31 @@ java -cp build mysteriousgame.main */
 
     /* ==================== 更新日志（手动填写） ==================== */
     public static String[] updatelog = {
-        // "2026-12-10：第一条更新日志",
+        "Mysterioug Game v1.1.0 更新日志",
+        "本次更新包含以下内容：",
+        "增加了：存档功能，科研系统，作弊系统，竞赛系统，成就系统，以及部分支线事件，包括npc互动与特殊事件",
+        "修复了：选课系统bug，每日课程显示bug与随机数bug，结局判定bug，更新了部分事件的判定逻辑并修改了一些事件",
+        "下次更新预告：社团系统，npc互动系统，更多的支线事件与特殊事件。"
     };
     /* ==================== 后记（手动填写） ==================== */
     public static String[] afterword = {
-        // "在这里写后记",
+        "这是一个非常初步的版本，我们预计将在未来的版本中逐步完善游戏，增强对现实的模拟，并加入图形化界面",
+        "无论通过什么方式，但是感谢你玩到这里触发结局。笔者制作这个游戏的初衷有二，其一是为了让非国际学校的",
+        "同学体验国际学校生活，其二则是为了讽刺现实。无论是特殊结局还是特殊事件，笔者希望现实中的你能对这些",
+        "'特殊事件'多多留心，并在适当的时候做出你认为正确的选择。",
+        "现实是残酷而黑暗的，笔者在游戏里唯二体现这一点的只有不设保底的随机事件与上面提及过的特殊结局和特殊事件",
+        "《三体》中的宇宙在过去是12维的田园时代，现在是三维，而未来则是难以想象的二维。笔者不敢说黑暗森林是否真的",
+        "在现实中存在——毕竟现实里抱有善意的人依然在释放他们的温暖——然而我们不可忽略的是，现实世界里自然选择般的竞争与",
+        "先天的不公无处不在。十年前的国际生想要申请到一所好的大学只需要考5门AP，考一个托福和sat，也不需要多么丰富的",
+        "活动或竞赛履历；而如今，一篇科研论文，数个不同的竞赛，人均10门的ap，6.0的托福和1550的sat已经成为申请的标配",
+        "这到底是一种“通货膨胀”还是现实世界的维度降低，我们无从得知。",
+        "Never-the-less, 在无限美好的黄昏之后，是光天化日的黑夜。"
     };
     /* ==================== 开发者名单（手动填写） ==================== */
     public static String[] developers = {
-        // "在这里写开发者名单",
+        "架构与游戏设计：Ryan Huang",
+        "代码：Ryan Huang & Deepseek",
+        "策划组：Ryan Huang, Chip Sun, Sean Li, Alice Liu, Sophie Chen, Tori Zhu, Deepseek"
     };
 
     public static void showupdatelog(){
@@ -247,10 +263,16 @@ java -cp build mysteriousgame.main */
         }
         
         for(int i=0; i<events.size(); i++){
-            print("你发现了一个事件/任务，请选择是否接受(Y/N):"+events.get(i));
+            String event=events.get(i);
+            if(event.equals("期中考试") || event.equals("期中出分")
+                    || event.equals("期末考试") || event.equals("期末出分")){
+                checkevent(character, event);
+                continue;
+            }
+            print("你发现了一个事件/任务，请选择是否接受(Y/N):"+event);
             String read=main.input.nextLine();
             if(read.equals("Y")){
-                checkevent(character, events.get(i));
+                checkevent(character, event);
             }
             
         }

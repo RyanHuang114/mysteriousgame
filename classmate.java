@@ -49,7 +49,8 @@ public class classmate implements java.io.Serializable {
     public static ArrayList<classmate> makeClassmates(){
         String[] poolNames={
             "求子春", "蒋睿", "真菌", "张亿元", "王超",
-            "埃斯皮", "刘恬蔼", "千里眼", "竹子天", "李哥"
+            "埃斯皮", "刘恬蔼", "千里眼", "竹子天", "李哥", "损刑智",
+            "Soviet Superman", "洪蜻蜓"
         };
         ArrayList<String> pool=new ArrayList<String>();
         for(int i=0; i<poolNames.length; i++){
