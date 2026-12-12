@@ -112,16 +112,16 @@ public class mainline {
         }
     }
     public static int apscore(double exp){
-        if(exp>=90){
+        if(exp>=75){
             return 5;
         }
-        if(exp>=80){
+        if(exp>=65){
             return 4;
         }
-        if(exp>=70){
+        if(exp>=55){
             return 3;
         }
-        if(exp>=60){
+        if(exp>=45){
             return 2;
         }
         return 1;
