@@ -11,9 +11,9 @@ public class research {
 
     static {
         /* 英语（论文） */
-        researchtopics.add(new researchtopic("英语", "中英网络流行语的翻译与校园接受度调查", 3.0, 25, 4.0, 4.0));
-        researchtopics.add(new researchtopic("英语", "英文小说改编电影的字幕文化词翻译比较", 4.0, 30, 5.0, 5.0));
-        researchtopics.add(new researchtopic("英语", "中学生英语口语焦虑与课堂发言意愿调查", 3.0, 30, 4.5, 4.0));
+        researchtopics.add(new researchtopic("文学", "中英网络流行语的翻译与校园接受度调查", 3.0, 25, 4.0, 4.0));
+        researchtopics.add(new researchtopic("文学", "英文小说改编电影的字幕文化词翻译比较", 4.0, 30, 5.0, 5.0));
+        researchtopics.add(new researchtopic("文学", "中学生英语口语焦虑与课堂发言意愿调查", 3.0, 30, 4.5, 4.0));
         /* 数学 */
         researchtopics.add(new researchtopic("数学", "校园垃圾分类点的最短路线与选址优化", 5.0, 30, 5.0, 5.0));
         researchtopics.add(new researchtopic("数学", "中学生睡眠时间与考试成绩的统计分析", 3.5, 25, 4.5, 4.0));
@@ -38,14 +38,10 @@ public class research {
         researchtopics.add(new researchtopic("地理", "校园/社区不同下垫面的温度与湿度测量", 4.0, 30, 5.0, 5.0));
         researchtopics.add(new researchtopic("地理", "本地奶茶店/便利店分布与选址调查", 3.5, 30, 4.5, 4.5));
         researchtopics.add(new researchtopic("地理", "校园积水点与雨水径流路径观察", 4.0, 30, 4.5, 5.0));
-        /* 体育 */
-        researchtopics.add(new researchtopic("体育", "不同热身方式对50米/立定跳远成绩的影响", 4.0, 30, 5.0, 5.0));
-        researchtopics.add(new researchtopic("体育", "中学生久坐/屏幕时间与体能测试关系调查", 3.5, 30, 4.5, 4.5));
-        researchtopics.add(new researchtopic("体育", "校园课间活动方案设计与效果观察", 4.0, 30, 5.0, 5.0));
         /* 语文 */
-        researchtopics.add(new researchtopic("语文", "网络流行语在校园的使用与态度调查", 3.0, 25, 4.0, 4.0));
-        researchtopics.add(new researchtopic("语文", "本地方言词汇/童谣的收集与整理", 3.5, 30, 4.5, 4.5));
-        researchtopics.add(new researchtopic("语文", "课本古诗中月/雨意象的统计与赏析", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("文学", "网络流行语在校园的使用与态度调查", 3.0, 25, 4.0, 4.0));
+        researchtopics.add(new researchtopic("文学", "本地方言词汇/童谣的收集与整理", 3.5, 30, 4.5, 4.5));
+        researchtopics.add(new researchtopic("文学", "课本古诗中月/雨意象的统计与赏析", 3.5, 30, 4.5, 4.5));
         /* 计算机 */
         researchtopics.add(new researchtopic("计算机", "校园垃圾分类/食堂排队网页或小程序原型", 5.0, 30, 5.5, 6.0));
         researchtopics.add(new researchtopic("计算机", "用Python分析学生作息与成绩数据", 4.0, 30, 5.0, 5.0));
@@ -89,7 +85,7 @@ public class research {
             if(character.getSubjectexp(i)<75){
                 continue;
             }
-            String subject=character.getSubjectname(i);
+            String subject=researchsubject(character.getSubjectname(i));
             if(character.getResearchexcluded().contains(subject)){
                 continue;
             }
@@ -381,7 +377,7 @@ public class research {
 
     static ArrayList<journal> journalsFor(String subject){
         ArrayList<journal> list=new ArrayList<journal>();
-        if(subject.equals("英语")){
+        if(subject.equals("英语") || subject.equals("文学")){
             list.add(new journal("Journal of Language and Literature Studies", 2, 1.8));
             list.add(new journal("Applied Linguistics Review", 1, 3.2));
             list.add(new journal("English Today", 2, 2.0));
@@ -807,6 +803,9 @@ public class research {
     }
 
     static double subjectskill(player character, String subject){
+        if(subject.equals("文学")){
+            return Math.max(subjectskill(character, "英语"), subjectskill(character, "语文"));
+        }
         for(int i=0; i<character.getSubjectexpSize(); i++){
             if(character.getSubjectname(i).equals(subject)){
                 return character.getSubjectexp(i);
@@ -815,10 +814,21 @@ public class research {
         return 25.0;
     }
 
+    /* 科研学科合并：英语、语文、文学统一按“文学”处理 */
+    static String researchsubject(String subject){
+        if(subject==null){
+            return "";
+        }
+        if(subject.equals("英语") || subject.equals("语文") || subject.equals("文学")){
+            return "文学";
+        }
+        return subject;
+    }
+
     static ArrayList<researchtopic> topicsfor(String subject){
         ArrayList<researchtopic> list=new ArrayList<researchtopic>();
         for(int i=0; i<researchtopics.size(); i++){
-            if(mainline.aliassubject(researchtopics.get(i).subject).equals(subject)){
+            if(researchsubject(researchtopics.get(i).subject).equals(researchsubject(subject))){
                 list.add(researchtopics.get(i));
             }
         }
