@@ -806,6 +806,7 @@ public class mainline {
         main.print("科研："+joinlist(character.getResearchlist()));
         main.print("社团活动："+joinlist(character.getClublist()));
         main.print("其余活动："+joinlist(character.getOtherlist()));
+        main.print("AP成绩："+joinlist(character.getApscores()));
 
         main.print("请选择你要申请的专业（输入序号）：");
         String[] mjopts=new String[majornames.length];
@@ -945,16 +946,203 @@ public class mainline {
         }
     }
     /*录取综合分：GPA30 + (文书+英语)/150*30 + 活动10 + 运气10 */
-    public static double applicationscore(player character, College c){
-        int acts=character.getContestlist().size()+character.getResearchlist().size()
-                +character.getClublist().size()+character.getOtherlist().size();
-        if(acts>10){
-            acts=10;
+    /* AP成绩按专业重点AP数量给基础分；非5分扣分；非相关AP加分但有上限惩罚 */
+    static String[] apforMajor(String major){
+        if(major.equals("工程")){
+            return new String[]{"AP Calculus BC","AP Physics 1","AP Physics 1 & CM","AP Chemistry","AP CSA","AP Statistics"};
         }
-        return character.getTotalGPA()/5.0*30 + (c.getEssayquality()+character.getSubjectexp(0))/150.0*30
-                + acts/10.0*10 + character.getLuckiness()/100.0*10
-                + character.getsatscorevalue()/1600.0*5.0
-                + character.gettoeflscorevalue()/6.0*5.0;
+        if(major.equals("艺术")){
+            return new String[]{"AP Art History","AP Music Theory","AP Language","AP Psychology"};
+        }
+        if(major.equals("文学")){
+            return new String[]{"AP Language","AP World History","AP European History","AP Art History","AP Psychology","AP Seminar"};
+        }
+        if(major.equals("商科")){
+            return new String[]{"AP Microeconomics","AP Macroeconomics","AP Statistics","AP Calculus BC","AP Psychology"};
+        }
+        if(major.equals("计算机")){
+            return new String[]{"AP CSA","AP Calculus BC","AP Statistics","AP Physics 1","AP Physics 1 & CM"};
+        }
+        if(major.equals("数学")){
+            return new String[]{"AP Calculus BC","AP Statistics","AP Physics 1","AP Physics 1 & CM","AP CSA"};
+        }
+        if(major.equals("物理")){
+            return new String[]{"AP Physics 1","AP Physics 1 & CM","AP Calculus BC","AP Chemistry","AP CSA"};
+        }
+        if(major.equals("生物")){
+            return new String[]{"AP Biology","AP Chemistry","AP Environmental Science","AP Psychology","AP Statistics"};
+        }
+        if(major.equals("化学")){
+            return new String[]{"AP Chemistry","AP Biology","AP Physics 1","AP Environmental Science","AP Calculus BC"};
+        }
+        return new String[0];
+    }
+    static boolean containsString(String[] arr, String value){
+        for(int i=0; i<arr.length; i++){
+            if(arr[i].equals(value)){
+                return true;
+            }
+        }
+        return false;
+    }
+    static boolean isStemAp(String course){
+        return course.equals("AP Precalculus") || course.equals("AP Calculus BC") || course.equals("AP Statistics")
+                || course.equals("AP Physics 1") || course.equals("AP Physics 1 & CM") || course.equals("AP Chemistry")
+                || course.equals("AP Biology") || course.equals("AP CSA") || course.equals("AP Environmental Science");
+    }
+    static boolean isHumanAp(String course){
+        return course.equals("AP Language") || course.equals("AP World History") || course.equals("AP European History")
+                || course.equals("AP Art History") || course.equals("AP Psychology") || course.equals("AP Microeconomics")
+                || course.equals("AP Macroeconomics") || course.equals("AP Human Geography") || course.equals("AP Music Theory")
+                || course.equals("AP Seminar");
+    }
+    static boolean isHumanMajor(String major){
+        return major.equals("艺术") || major.equals("文学") || major.equals("商科");
+    }
+    static ArrayList<String> apCourses(player character){
+        ArrayList<String> list=new ArrayList<String>();
+        for(int i=0; i<character.getApscores().size(); i++){
+            String s=character.getApscores().get(i);
+            if(s!=null && s.contains("：")){
+                list.add(s.substring(0, s.indexOf("：")));
+            }
+        }
+        return list;
+    }
+    public static double apscorecomponent(player character){
+        String[] relevant=apforMajor(character.getMajor());
+        ArrayList<String> courses=apCourses(character);
+        ArrayList<Integer> scores=new ArrayList<Integer>();
+        for(int i=0; i<courses.size(); i++){
+            String s=character.getApscores().get(i);
+            try{
+                scores.add(Integer.parseInt(s.substring(s.indexOf("：")+1).trim()));
+            }
+            catch(Exception e){
+                scores.add(0);
+            }
+        }
+        int relCount=0;
+        int relNot5=0;
+        for(int i=0; i<relevant.length; i++){
+            int idx=courses.indexOf(relevant[i]);
+            if(idx>=0){
+                relCount++;
+                if(scores.get(idx)<5){
+                    relNot5++;
+                }
+            }
+        }
+        double base=relevant.length==0?0.0:(double)relCount/relevant.length*20.0;
+        int nonCount=0;
+        int nonNot5=0;
+        for(int i=0; i<courses.size(); i++){
+            if(!containsString(relevant, courses.get(i))){
+                nonCount++;
+                if(scores.get(i)<5){
+                    nonNot5++;
+                }
+            }
+        }
+        return base - 3.0*relNot5 + 3.0*nonCount - 5.0*Math.max(0, nonCount-relCount) - 1.0*nonNot5;
+    }
+    /* 文理值：文科专业每个理科AP+3，理科专业每个人文AP+3，最多+6 */
+    public static double breadthscore(player character){
+        boolean human=isHumanMajor(character.getMajor());
+        ArrayList<String> courses=apCourses(character);
+        int count=0;
+        for(int i=0; i<courses.size(); i++){
+            if(human && isStemAp(courses.get(i))){
+                count++;
+            }
+            else if(!human && isHumanAp(courses.get(i))){
+                count++;
+            }
+        }
+        return Math.min(6.0, count*3.0);
+    }
+    static String[] contestSubjectsForMajor(String major){
+        if(major.equals("工程")){
+            return new String[]{"物理","化学","数学","计算机","数学建模"};
+        }
+        if(major.equals("艺术")){
+            return new String[]{"经济","英语","历史"};
+        }
+        if(major.equals("文学")){
+            return new String[]{"英语","历史","地理","政治"};
+        }
+        if(major.equals("商科")){
+            return new String[]{"经济","数学","计算机","数学建模"};
+        }
+        if(major.equals("计算机")){
+            return new String[]{"计算机","数学","物理","数学建模"};
+        }
+        if(major.equals("数学")){
+            return new String[]{"数学","计算机","物理","数学建模"};
+        }
+        if(major.equals("物理")){
+            return new String[]{"物理","数学","化学","计算机","数学建模"};
+        }
+        if(major.equals("生物")){
+            return new String[]{"生物","化学","数学"};
+        }
+        if(major.equals("化学")){
+            return new String[]{"化学","生物","物理","数学"};
+        }
+        return new String[0];
+    }
+    static double awardvalue(String award){
+        if(award.equals("超金")){
+            return 10;
+        }
+        if(award.equals("金")){
+            return 7;
+        }
+        if(award.equals("银")){
+            return 4;
+        }
+        if(award.equals("铜")){
+            return 2;
+        }
+        return 0;
+    }
+    /* 竞赛：专业相关按奖项全额，非相关按一半，总分最多10 */
+    public static double contestscore(player character){
+        String[] subjects=contestSubjectsForMajor(character.getMajor());
+        double total=0;
+        for(int i=0; i<character.getContests().size(); i++){
+            contest c=character.getContests().get(i);
+            if(c==null || c.award==null || c.award.isEmpty()){
+                continue;
+            }
+            double value=awardvalue(c.award);
+            if(value<=0){
+                continue;
+            }
+            if(containsString(subjects, c.subject)){
+                total+=value;
+            }
+            else{
+                total+=value*0.5;
+            }
+        }
+        return Math.min(10.0, total);
+    }
+    public static double applicationscore(player character, College c){
+        double gpa=character.getTotalGPA()/5.0*20;
+        double essay=(c.getEssayquality()+character.getSubjectexp(0))/150.0*20;
+        double sat=character.getsatscorevalue()/1600.0*20;
+        double toefl=character.gettoeflscorevalue()/6.0*15;
+        double research=character.getResearchlist().isEmpty()?0:10;
+        double contest=contestscore(character);
+        /* 社团/其他活动当前没有内容，先按0分；以后有内容再各按10分 */
+        double club=character.getClublist().isEmpty()?0:10;
+        double other=character.getOtherlist().isEmpty()?0:10;
+        double ap=apscorecomponent(character);
+        double luck=character.getLuckiness()*0.1;
+        double breadth=breadthscore(character);
+        double difficulty=c.getSchooldifficulty()*10 + character.getMajordifficulty()*10;
+        return gpa+essay+sat+toefl+research+contest+club+other+ap+luck+breadth-difficulty;
     }
     /*12/1~12/15结算当天的早申结果：ED先，ED offer直接结束游戏 */
     public static void settleearly(player character, int day){
@@ -982,7 +1170,7 @@ public class mainline {
     public static void earlyresult(player character, College c){
         String round=c.getRound();
         double score=applicationscore(character, c);
-        double threshold=30+(c.getSchooldifficulty()+character.getMajordifficulty())*5;
+        double threshold=70;
         if(score>=threshold){
             c.setResult("offer");
             main.print(c.getName()+"的"+round+"结果：收到offer！");
@@ -1016,7 +1204,7 @@ public class mainline {
         }
         College c=pending.get((int)(Math.random()*pending.size()));
         double score=applicationscore(character, c);
-        double threshold=30+(c.getSchooldifficulty()+character.getMajordifficulty())*5;
+        double threshold=70;
         if(score>=threshold){
             c.setResult("offer");
             main.print(c.getName()+"的RD结果：收到offer！");
