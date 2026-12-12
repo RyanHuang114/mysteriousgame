@@ -10,6 +10,84 @@ public class specialevent {
     /* 问题列表：每条问题带subject；事件先随机学科，再从该学科的问题里随机抽一个 */
     public static ArrayList<question> questions = new ArrayList<question>();
 
+    static {
+        /* 英语（文学是英语的单向别名） */
+        questions.add(new question("英语", "英语中“苹果”的单词是什么？", "apple"));
+        questions.add(new question("英语", "英语中“书”的单词是什么？", "book"));
+        questions.add(new question("英语", "英语中“朋友”的单词是什么？", "friend"));
+        questions.add(new question("文学", "英语中“文学”的单词是什么？", "literature"));
+
+        /* 数学 */
+        questions.add(new question("数学", "3的平方是多少？", "9"));
+        questions.add(new question("数学", "三角形的内角和是多少度？", "180"));
+        questions.add(new question("数学", "sin30°的值是多少（用小数表示）？", "0.5"));
+
+        /* 物理 */
+        questions.add(new question("物理", "标准大气压下水的沸点是多少摄氏度？", "100"));
+        questions.add(new question("物理", "高中物理中重力加速度g通常取多少m/s²？", "9.8"));
+        questions.add(new question("物理", "质量2kg、速度3m/s的物体动能是多少焦耳？", "9"));
+
+        /* 化学 */
+        questions.add(new question("化学", "水的化学式是什么？", "H2O"));
+        questions.add(new question("化学", "空气中体积分数最多的气体化学式是什么？", "N2"));
+        questions.add(new question("化学", "原子序数为1的元素元素符号是什么？", "H"));
+
+        /* 生物 */
+        questions.add(new question("生物", "人体最大的器官是什么？", "皮肤"));
+        questions.add(new question("生物", "细胞进行有氧呼吸的主要场所是什么？", "线粒体"));
+        questions.add(new question("生物", "细胞中主要的遗传物质是什么？", "DNA"));
+
+        /* 历史 */
+        questions.add(new question("历史", "中国历史上第一个统一的中央集权王朝是什么？", "秦朝"));
+        questions.add(new question("历史", "辛亥革命爆发于哪一年？", "1911"));
+        questions.add(new question("历史", "第一次世界大战爆发于哪一年？", "1914"));
+
+        /* 地理 */
+        questions.add(new question("地理", "世界上面积最大的大洋是什么？", "太平洋"));
+        questions.add(new question("地理", "中国最长的河流是什么？", "长江"));
+        questions.add(new question("地理", "地球自转一周约多少小时？", "24"));
+
+        /* 政治 */
+        questions.add(new question("政治", "我国的根本政治制度是什么？", "人民代表大会制度"));
+        questions.add(new question("政治", "我国的根本大法是什么？", "宪法"));
+        questions.add(new question("政治", "我国最高国家权力机关是什么？", "全国人民代表大会"));
+
+        /* 体育 */
+        questions.add(new question("体育", "足球比赛每队上场多少人？", "11"));
+        questions.add(new question("体育", "篮球比赛每队上场多少人？", "5"));
+        questions.add(new question("体育", "标准田径跑道一圈多少米？", "400"));
+
+        /* 语文 */
+        questions.add(new question("语文", "《静夜思》的作者是谁？", "李白"));
+        questions.add(new question("语文", "《西游记》的作者是谁？", "吴承恩"));
+        questions.add(new question("语文", "《红楼梦》的作者是谁？", "曹雪芹"));
+
+        /* 计算机 */
+        questions.add(new question("计算机", "二进制1010等于十进制多少？", "10"));
+        questions.add(new question("计算机", "一个字节等于多少位？", "8"));
+        questions.add(new question("计算机", "1KB等于多少字节？", "1024"));
+
+        /* 经济 */
+        questions.add(new question("经济", "其他条件不变时，商品价格上升，需求量会减少还是增加？", "减少"));
+        questions.add(new question("经济", "GDP的中文全称是什么？", "国内生产总值"));
+        questions.add(new question("经济", "通货膨胀通常表现为物价持续上涨还是下跌？", "上涨"));
+
+        /* AP Psychology（额外课程） */
+        questions.add(new question("AP Psychology", "巴甫洛夫实验中，狗听到铃声就分泌唾液，这属于哪种条件反射？", "经典条件反射"));
+        questions.add(new question("AP Psychology", "马斯洛需求层次理论的最高层是什么？", "自我实现"));
+        questions.add(new question("AP Psychology", "神经元之间传递信息的结构叫什么？", "突触"));
+
+        /* AP Music Theory（额外课程） */
+        questions.add(new question("AP Music Theory", "C大调的主音是哪个音？", "C"));
+        questions.add(new question("AP Music Theory", "一个八度包含多少个半音？", "12"));
+        questions.add(new question("AP Music Theory", "4/4拍每小节有几拍？", "4"));
+
+        /* AP Seminar（额外课程） */
+        questions.add(new question("AP Seminar", "研究者自己收集的访谈资料属于哪类资料？", "一手资料"));
+        questions.add(new question("AP Seminar", "用来支持论点的数据或事实称为什么？", "证据"));
+        questions.add(new question("AP Seminar", "AP Seminar团队项目需要提交书面报告和什么？", "展示"));
+    }
+
     /* ==================== 需要玩家做选择的特殊事件 ==================== */
 
     /* 冲突事件列表：先留空。每个冲突有：触发条件、内容、选项、选项对应的结算 */
