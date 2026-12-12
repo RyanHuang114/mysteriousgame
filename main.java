@@ -218,6 +218,7 @@ java -cp build mysteriousgame.main */
                 mainline.forget(character);
                 research.daily(character);
             }
+            research.checkevents(character);
             eventqueue(character, dailyeventlist);
 
 
@@ -465,6 +466,12 @@ java -cp build mysteriousgame.main */
                 return false;
             }
         }
+        else if(course.equals("AP Physics 2") || course.equals("AP Physics 2 & CM")){
+            if(character.getsubjects().contains("AP Physics 2")
+                    || character.getsubjects().contains("AP Physics 2 & CM")){
+                return false;
+            }
+        }
         else if(character.getsubjects().contains(course)){
             return false;
         }
@@ -509,7 +516,8 @@ java -cp build mysteriousgame.main */
         return idx==2 || idx==3;
     }
     public static String[] subjectsap={"AP Chemistry","AP Physics 1","AP Physics 1 & CM","AP CSA", "AP Psychology","AP World History","AP Music Theory","AP Microeconomics", "AP Biology", 
-        "AP Human Geography", "AP Macroeconomics", "AP Environmental Science", "AP European History", "AP Art History"
+        "AP Human Geography", "AP Macroeconomics", "AP Environmental Science", "AP European History", "AP Art History",
+        "AP Physics 2", "AP Physics 2 & CM"
     };
     public static String[] subjectsmath={"AP Precalculus", "AP Calculus BC", "AP Statistics"};
     public static String[] subjectselective={"Discrete Mathematics", "Biology", "AP Seminar", "Linear Algebra", "有机化学"};

@@ -450,6 +450,13 @@ public class player implements java.io.Serializable {
         }
         return researchprojects;
     }
+    private ArrayList<researchsubmission> researchsubmissions;
+    public ArrayList<researchsubmission> getResearchsubmissions() {
+        if(researchsubmissions == null){
+            researchsubmissions = new ArrayList<researchsubmission>();
+        }
+        return researchsubmissions;
+    }
     private ArrayList<String> pendingresearch;
     public ArrayList<String> getPendingresearch() {
         if(pendingresearch == null){

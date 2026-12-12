@@ -174,14 +174,17 @@ public class research {
 
     /* 每天推进一个进行中的项目 */
     static void dailyproject(player character, researchproject p){
-        main.print("科研项目："+p.name+"（"+p.subject+"，"+stagename(p.stage)+"，进度"+String.format("%.2f", p.progress)+"/10）");
-        /* 阶段门禁：前一个环节没完成，不能做后面的环节 */
+        main.print("科研项目："+p.name+"（"+p.subject+"，"+stagename(p)+"，进度"+String.format("%.2f", p.progress)+"/10）");
         if(p.stage==1 && !p.literaturecompleted){
             main.print("文献调研尚未完成，不能进行数据收集。");
             return;
         }
         if(p.stage==2 && !p.datacompleted){
-            main.print("数据收集尚未完成，不能进行数据分析与论文撰写。");
+            main.print("数据收集尚未完成，不能进行后续环节。");
+            return;
+        }
+        if(p.stage==3 && !p.papercompleted){
+            main.print("论文尚未完成，不能开始实物制作。");
             return;
         }
         main.print("今天是否推进研究？(Y/N)");
@@ -204,6 +207,10 @@ public class research {
             inc=analysisinc(character, p);
             cost=3;
         }
+        else if(p.stage==3){
+            inc=analysisinc(character, p);
+            cost=3;
+        }
         else{
             return;
         }
@@ -222,7 +229,7 @@ public class research {
         if(p.progress>=10){
             p.progress=10;
         }
-        main.print(stagename(p.stage)+"进度+"+String.format("%.2f", inc)+"，当前"+String.format("%.2f", p.progress)+"/10，精力-"+cost);
+        main.print(stagename(p)+"进度+"+String.format("%.2f", inc)+"，当前"+String.format("%.2f", p.progress)+"/10，精力-"+cost);
 
         if(p.progress>=10){
             if(p.stage==0){
@@ -235,35 +242,350 @@ public class research {
                 p.datacompleted=true;
                 p.stage=2;
                 p.progress=0;
-                main.print("数据收集完成，进入数据分析与论文撰写阶段。");
+                if(p.goal.equals("制作一个实物演示")){
+                    main.print("数据收集完成，进入实物制作阶段。");
+                }
+                else if(p.goal.equals("both")){
+                    main.print("数据收集完成，进入论文写作阶段；论文完成后还要制作实物。");
+                }
+                else{
+                    main.print("数据收集完成，进入论文写作阶段。");
+                }
             }
             else if(p.stage==2){
-                p.stage=3;
-                p.progress=0;
+                if(p.goal.equals("制作一个实物演示")){
+                    p.productcompleted=true;
+                    complete(character, p);
+                }
+                else{
+                    p.papercompleted=true;
+                    if(p.goal.equals("both")){
+                        p.stage=3;
+                        p.progress=0;
+                        main.print("论文写作完成，进入实物制作阶段。");
+                    }
+                    else{
+                        complete(character, p);
+                    }
+                }
+            }
+            else if(p.stage==3){
+                p.productcompleted=true;
                 complete(character, p);
             }
         }
     }
 
-    /* 分析完成：先结算并加入科研列表，预留的10%后续再做 */
+    /* 论文/实物全部完成：加入科研列表，并进入投稿选择 */
     static void complete(player character, researchproject p){
         character.getResearchprojects().remove(p);
         character.addResearch(p.name+"（"+p.subject+"，"+p.goal+"）：回报"+formatdiff(p.reward));
         character.setResearchexp(character.getResearchexp()+(int)p.reward);
-        main.print("论文完成（预留后续10%环节）。项目已加入科研列表。");
+        main.print("项目完成，已加入科研列表。");
+        offerSubmissions(character, p);
     }
 
-    static String stagename(int stage){
-        if(stage==0){
+    static String stagename(researchproject p){
+        if(p.stage==0){
             return "文献调研";
         }
-        if(stage==1){
+        if(p.stage==1){
             return "数据收集";
         }
-        if(stage==2){
-            return "数据分析与论文撰写";
+        if(p.stage==2){
+            return p.goal.equals("制作一个实物演示") ? "实物制作" : "论文写作";
+        }
+        if(p.stage==3){
+            return "实物制作";
         }
         return "完成";
+    }
+
+    /* 投稿选择：竞赛/期刊/两者；两者时先竞赛后期刊 */
+    static void offerSubmissions(player character, researchproject p){
+        main.print("科研项目已完成。是否投稿科研竞赛/期刊？");
+        main.printoptions(new String[]{"1. 投稿竞赛", "2. 投稿期刊", "3. 竞赛和期刊都投", "0. 不投稿"});
+        int choice=main.input.nextInt(0, 3);
+        if(choice==0){
+            return;
+        }
+        boolean comp=choice==1 || choice==3;
+        boolean journal=choice==2 || choice==3;
+        if(comp){
+            main.print("请选择科研竞赛：");
+            main.printoptions(new String[]{"1. 丘成桐", "2. ISEF", "3. 两个都参加"});
+            int c=main.input.nextInt(1, 3);
+            main.print("你选择了科研竞赛投稿。");
+            if(c==1 || c==3){
+                startKT(character, p);
+            }
+            if(c==2 || c==3){
+                startISEF(character, p);
+            }
+        }
+        if(journal){
+            startJournal(character, p);
+        }
+    }
+
+    static void startKT(player character, researchproject p){
+        researchsubmission s=new researchsubmission(p.name, p.subject, "丘成桐");
+        s.quality=p.exp;
+        character.getResearchsubmissions().add(s);
+        main.print("你报名了丘成桐科研竞赛。是否贿赂初赛评委？(Y/N)");
+        String read=main.input.nextLine();
+        if(read.equals("Y")){
+            s.bribe_prelim=true;
+            character.setMoney(character.getMoney()-25);
+            character.setIntegrity(character.getIntegrity()-20);
+            main.print("你贿赂了初赛评委，金钱-25，诚信-20。");
+        }
+        s.phase="KT_PRELIM";
+        s.nextdate=mainline.adddays(main.year, main.month, main.day, 30);
+        main.print("一个月后公布初赛结果。");
+    }
+
+    static void startISEF(player character, researchproject p){
+        researchsubmission s=new researchsubmission(p.name, p.subject, "ISEF");
+        s.quality=p.exp;
+        character.getResearchsubmissions().add(s);
+        main.print("你把材料交给学校，等待学校审核后给予你学校推荐名额。");
+        s.phase="ISEF_SCHOOL";
+        s.nextdate=mainline.adddays(main.year, main.month, main.day, 7);
+    }
+
+    static void startJournal(player character, researchproject p){
+        researchsubmission s=new researchsubmission(p.name, p.subject, "期刊");
+        s.quality=p.exp;
+        character.getResearchsubmissions().add(s);
+        main.print("你把论文投稿给一家学术期刊，等待审稿。");
+        s.phase="JOURNAL";
+        s.nextdate=mainline.adddays(main.year, main.month, main.day, 30);
+    }
+
+    /* 每天检查科研投稿时间线（不受考试日影响） */
+    public static void checkevents(player character){
+        int today=main.year*10000+main.month*100+main.day;
+        for(int i=0; i<character.getResearchsubmissions().size(); i++){
+            researchsubmission s=character.getResearchsubmissions().get(i);
+            if(s.done || s.nextdate>today){
+                continue;
+            }
+            if(s.type.equals("丘成桐")){
+                processKT(character, s, today);
+            }
+            else if(s.type.equals("ISEF")){
+                processISEF(character, s, today);
+            }
+            else if(s.type.equals("期刊")){
+                processJournal(character, s);
+            }
+        }
+    }
+
+    static void processKT(player character, researchsubmission s, int today){
+        if(s.phase.equals("KT_PRELIM")){
+            if(s.bribe_prelim){
+                main.print("初赛结果公布：你进入了半决赛答辩。");
+                scheduleKTSemifinal(s, today);
+            }
+            else{
+                int roll=(int)(Math.random()*51);
+                if(roll==25){
+                    main.print("初赛结果公布：你入围了半决赛答辩。");
+                    scheduleKTSemifinal(s, today);
+                }
+                else{
+                    main.print("初赛结果公布：你没有入围半决赛。");
+                    main.print("看着半决赛入围名单，你发现有很多很水的论文居然入选了");
+                    s.done=true;
+                }
+            }
+        }
+        else if(s.phase.equals("KT_SEMI_BRIBE")){
+            main.print("半决赛答辩前两天，是否贿赂半决赛评委？(Y/N)");
+            String read=main.input.nextLine();
+            if(read.equals("Y")){
+                s.bribe_semi=true;
+                character.setMoney(character.getMoney()-30);
+                character.setIntegrity(character.getIntegrity()-10);
+                main.print("你贿赂了半决赛评委，金钱-30，诚信-10。");
+            }
+            s.phase="KT_SEMI_DEFENSE";
+            s.nextdate=s.finaldate;
+        }
+        else if(s.phase.equals("KT_SEMI_DEFENSE")){
+            main.print("你参加了丘成桐半决赛答辩。");
+            s.phase="KT_FINALIST";
+            s.nextdate=mainline.adddays(main.year, main.month, main.day, 15);
+            main.print("半个月后公布决赛入围名单。");
+        }
+        else if(s.phase.equals("KT_FINALIST")){
+            boolean entered=s.bribe_semi;
+            if(!entered){
+                entered=(int)(Math.random()*11)==5;
+            }
+            if(entered){
+                main.print("决赛入围名单公布：你进入了决赛答辩。");
+                s.finaldate=secondSundayAfter(today);
+                s.phase="KT_FINAL_BRIBE";
+                s.nextdate=s.finaldate-5;
+            }
+            else{
+                main.print("决赛入围名单公布：你没有进入决赛答辩。");
+                s.done=true;
+            }
+        }
+        else if(s.phase.equals("KT_FINAL_BRIBE")){
+            main.print("决赛答辩前五天，是否贿赂决赛评委？(Y/N)");
+            String read=main.input.nextLine();
+            if(read.equals("Y")){
+                s.bribe_final=true;
+                character.setMoney(character.getMoney()-30);
+                character.setIntegrity(character.getIntegrity()-10);
+                main.print("你贿赂了决赛评委，金钱-30，诚信-10。");
+            }
+            s.phase="KT_FINAL_DEFENSE";
+            s.nextdate=s.finaldate;
+        }
+        else if(s.phase.equals("KT_FINAL_DEFENSE")){
+            main.print("你参加了丘成桐决赛答辩。");
+            s.phase="KT_RESULT";
+            s.nextdate=mainline.adddays(main.year, main.month, main.day, 1);
+        }
+        else if(s.phase.equals("KT_RESULT")){
+            String award;
+            if(s.bribe_final){
+                award="一等奖";
+            }
+            else{
+                int roll=(int)(Math.random()*4);
+                if(roll==0){
+                    award="无奖项";
+                }
+                else if(roll==1){
+                    award="优胜奖";
+                }
+                else if(roll==2){
+                    award="三等奖";
+                }
+                else{
+                    award="二等奖";
+                }
+            }
+            s.award=award;
+            s.done=true;
+            main.print("丘成桐决赛结果："+award+"。");
+            character.getResearchlist().add(s.projectname+"（丘成桐）："+award);
+        }
+    }
+
+    static void scheduleKTSemifinal(researchsubmission s, int today){
+        s.finaldate=nextSunday(today);
+        s.phase="KT_SEMI_BRIBE";
+        s.nextdate=s.finaldate-2;
+        main.print("半决赛答辩安排在下个周日（"+mainline.datemonth(s.finaldate)+"月"+mainline.dateday(s.finaldate)+"日）。");
+    }
+
+    static void processISEF(player character, researchsubmission s, int today){
+        if(s.phase.equals("ISEF_SCHOOL")){
+            main.print("你没有获得学校的推荐名额，只能自荐。你发现学校把推荐名额都给了校领导的儿子们");
+            main.print("是否贿赂 ISEF 初赛评委？(Y/N)");
+            String read=main.input.nextLine();
+            if(read.equals("Y")){
+                s.bribe_prelim=true;
+                character.setMoney(character.getMoney()-15);
+                character.setIntegrity(character.getIntegrity()-10);
+                main.print("你贿赂了初赛评委，金钱-15，诚信-10。");
+            }
+            s.phase="ISEF_PRELIM";
+            s.nextdate=mainline.adddays(main.year, main.month, main.day, 30);
+        }
+        else if(s.phase.equals("ISEF_PRELIM")){
+            boolean entered=s.bribe_prelim;
+            if(!entered){
+                entered=(int)(Math.random()*20)+1==18;
+            }
+            if(entered){
+                main.print("ISEF 初赛结果：你进入了决赛。");
+                s.finaldate=mainline.adddays(main.year, main.month, main.day, 45);
+                s.phase="ISEF_FINAL_BRIBE";
+                s.nextdate=s.finaldate-1;
+            }
+            else{
+                main.print("ISEF 初赛结果：你没有进入决赛。");
+                s.done=true;
+            }
+        }
+        else if(s.phase.equals("ISEF_FINAL_BRIBE")){
+            main.print("ISEF 决赛前一天，是否贿赂决赛评委？(Y/N)");
+            String read=main.input.nextLine();
+            if(!read.equals("Y")){
+                main.print("你没有贿赂决赛评委，最终没有获奖。");
+                s.done=true;
+                return;
+            }
+            s.bribe_final=true;
+            int roll=(int)(Math.random()*3)+1;
+            if(roll==2){
+                main.print("这位评委为人正直，拒绝了你的贿赂，你的ISEF道路到此为止了");
+                int report=(int)(Math.random()*11);
+                if(report==10){
+                    character.setcheatcaught(true);
+                    main.print("你的作弊行为被举报了。");
+                }
+                s.done=true;
+                return;
+            }
+            character.setMoney(character.getMoney()-50);
+            character.setIntegrity(character.getIntegrity()-10);
+            main.print("你贿赂了决赛评委，金钱-50，诚信-10。");
+            s.phase="ISEF_FINAL";
+            s.nextdate=s.finaldate;
+        }
+        else if(s.phase.equals("ISEF_FINAL")){
+            main.print("你参加了 ISEF 决赛。");
+            s.phase="ISEF_RESULT";
+            s.nextdate=mainline.adddays(main.year, main.month, main.day, 1);
+        }
+        else if(s.phase.equals("ISEF_RESULT")){
+            s.award="一等奖";
+            s.done=true;
+            main.print("ISEF 决赛结果：一等奖。");
+            character.getResearchlist().add(s.projectname+"（ISEF）：一等奖");
+        }
+    }
+
+    static void processJournal(player character, researchsubmission s){
+        int roll=(int)(Math.random()*100);
+        int threshold=Math.min(90, 30+s.quality*2+character.getResearchexp()/2);
+        if(roll<threshold){
+            s.award="期刊录用";
+            main.print("期刊审稿结果：你的论文被录用了。");
+            character.getResearchlist().add(s.projectname+"（期刊）：录用");
+        }
+        else{
+            s.award="期刊拒稿";
+            main.print("期刊审稿结果：你的论文被拒稿了。");
+        }
+        s.done=true;
+    }
+
+    static int nextSunday(int date){
+        int y=mainline.dateyear(date);
+        int m=mainline.datemonth(date);
+        int d=mainline.dateday(date);
+        int w=mainline.weekday(y, m, d);
+        int add=(6-w+7)%7;
+        if(add==0){
+            add=7;
+        }
+        return mainline.adddays(y, m, d, add);
+    }
+
+    static int secondSundayAfter(int date){
+        int first=nextSunday(date);
+        return mainline.adddays(mainline.dateyear(first), mainline.datemonth(first), mainline.dateday(first), 7);
     }
 
     /* 文献调研：占15%，受luckiness、学科熟练度、topic难度影响 */
