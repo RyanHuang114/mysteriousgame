@@ -278,11 +278,25 @@ public class research {
 
     /* 论文/实物全部完成：加入科研列表，并进入投稿选择 */
     static void complete(player character, researchproject p){
+        p.quality=calcQuality(character, p);
         character.getResearchprojects().remove(p);
         character.addResearch(p.name+"（"+p.subject+"，"+p.goal+"）：回报"+formatdiff(p.reward));
         character.setResearchexp(character.getResearchexp()+(int)p.reward);
-        main.print("项目完成，已加入科研列表。");
+        main.print("项目完成，质量 "+p.quality+"/100，已加入科研列表。");
         offerSubmissions(character, p);
+    }
+
+    static int calcQuality(player character, researchproject p){
+        double skill=subjectskill(character, p.subject);
+        double q=15.0
+                + Math.min(25.0, p.exp*0.8)
+                + p.difficulty*5.0
+                + Math.min(20.0, character.getResearchexp()/5.0)
+                + skill/5.0
+                - p.workload*2.0
+                - p.totaldays/10.0;
+        q=clamp(q, 0.0, 100.0);
+        return (int)Math.round(q);
     }
 
     static String stagename(researchproject p){
@@ -330,7 +344,7 @@ public class research {
 
     static void startKT(player character, researchproject p){
         researchsubmission s=new researchsubmission(p.name, p.subject, "丘成桐");
-        s.quality=p.exp;
+        s.quality=p.quality;
         character.getResearchsubmissions().add(s);
         main.print("你报名了丘成桐科研竞赛。是否贿赂初赛评委？(Y/N)");
         String read=main.input.nextLine();
@@ -347,7 +361,7 @@ public class research {
 
     static void startISEF(player character, researchproject p){
         researchsubmission s=new researchsubmission(p.name, p.subject, "ISEF");
-        s.quality=p.exp;
+        s.quality=p.quality;
         character.getResearchsubmissions().add(s);
         main.print("你把材料交给学校，等待学校审核后给予你学校推荐名额。");
         s.phase="ISEF_SCHOOL";
@@ -356,11 +370,152 @@ public class research {
 
     static void startJournal(player character, researchproject p){
         researchsubmission s=new researchsubmission(p.name, p.subject, "期刊");
-        s.quality=p.exp;
+        s.quality=p.quality;
         character.getResearchsubmissions().add(s);
-        main.print("你把论文投稿给一家学术期刊，等待审稿。");
-        s.phase="JOURNAL";
-        s.nextdate=mainline.adddays(main.year, main.month, main.day, 30);
+        chooseJournal(character, s);
+        main.print("投稿后一周内会进行初审。");
+        s.phase="JOURNAL_DESK";
+        s.nextdate=mainline.adddays(main.year, main.month, main.day, 7);
+        s.finaldate=s.nextdate;
+    }
+
+    static ArrayList<journal> journalsFor(String subject){
+        ArrayList<journal> list=new ArrayList<journal>();
+        if(subject.equals("英语")){
+            list.add(new journal("Journal of Language and Literature Studies", 2, 1.8));
+            list.add(new journal("Applied Linguistics Review", 1, 3.2));
+            list.add(new journal("English Today", 2, 2.0));
+            list.add(new journal("Literary Studies Quarterly", 3, 1.2));
+            list.add(new journal("Journal of English for Academic Purposes", 1, 2.8));
+        }
+        else if(subject.equals("数学")){
+            list.add(new journal("Journal of Mathematical Analysis and Applications", 1, 2.6));
+            list.add(new journal("Mathematics Letters", 2, 1.9));
+            list.add(new journal("Applied Mathematics and Computation", 1, 4.0));
+            list.add(new journal("Mathematical Methods in the Applied Sciences", 2, 2.4));
+            list.add(new journal("Journal of Number Theory", 2, 1.5));
+        }
+        else if(subject.equals("物理")){
+            list.add(new journal("Physical Review Letters", 1, 8.6));
+            list.add(new journal("Journal of Applied Physics", 2, 3.2));
+            list.add(new journal("Physics Letters A", 2, 2.4));
+            list.add(new journal("European Physical Journal C", 1, 4.4));
+            list.add(new journal("American Journal of Physics", 2, 1.5));
+        }
+        else if(subject.equals("化学")){
+            list.add(new journal("Journal of the American Chemical Society", 1, 15.0));
+            list.add(new journal("Journal of Chemical Education", 2, 2.0));
+            list.add(new journal("Chemical Physics Letters", 2, 2.5));
+            list.add(new journal("Green Chemistry", 1, 9.8));
+            list.add(new journal("Journal of Physical Chemistry A", 2, 2.9));
+        }
+        else if(subject.equals("生物")){
+            list.add(new journal("Nature", 1, 64.8));
+            list.add(new journal("Biology Letters", 1, 3.0));
+            list.add(new journal("Journal of Experimental Biology", 2, 2.8));
+            list.add(new journal("Ecology", 1, 4.5));
+            list.add(new journal("BMC Biology", 2, 4.0));
+        }
+        else if(subject.equals("历史")){
+            list.add(new journal("Journal of Historical Studies", 2, 1.5));
+            list.add(new journal("History Today", 3, 0.8));
+            list.add(new journal("Past & Present", 1, 2.0));
+            list.add(new journal("The American Historical Review", 1, 2.2));
+            list.add(new journal("Journal of Social History", 2, 1.4));
+        }
+        else if(subject.equals("地理")){
+            list.add(new journal("Geographical Research", 2, 2.0));
+            list.add(new journal("Annals of the Association of American Geographers", 1, 3.5));
+            list.add(new journal("Journal of Geographical Sciences", 2, 2.8));
+            list.add(new journal("Environment and Planning A", 1, 4.0));
+            list.add(new journal("Physical Geography", 3, 1.2));
+        }
+        else if(subject.equals("体育")){
+            list.add(new journal("Journal of Sports Sciences", 2, 2.8));
+            list.add(new journal("Medicine & Science in Sports & Exercise", 1, 4.5));
+            list.add(new journal("Sports Medicine", 1, 9.0));
+            list.add(new journal("Journal of Human Kinetics", 3, 1.5));
+            list.add(new journal("International Journal of Sports Science", 2, 2.2));
+        }
+        else if(subject.equals("语文")){
+            list.add(new journal("Chinese Literature: Essays, Articles, Reviews", 2, 1.2));
+            list.add(new journal("Journal of Chinese Literature and Culture", 2, 1.0));
+            list.add(new journal("Modern Chinese Literature and Culture", 1, 1.5));
+            list.add(new journal("文学评论", 2, 1.8));
+            list.add(new journal("中国语文", 2, 1.6));
+        }
+        else if(subject.equals("计算机")){
+            list.add(new journal("IEEE Transactions on Computers", 1, 3.6));
+            list.add(new journal("Journal of Machine Learning Research", 1, 6.0));
+            list.add(new journal("Computer", 2, 2.0));
+            list.add(new journal("ACM Computing Surveys", 1, 16.6));
+            list.add(new journal("Journal of Computer Science", 3, 1.2));
+        }
+        else if(subject.equals("经济")){
+            list.add(new journal("Economics Letters", 2, 2.0));
+            list.add(new journal("American Economic Review", 1, 10.5));
+            list.add(new journal("Journal of Economic Perspectives", 1, 7.0));
+            list.add(new journal("Applied Economics", 3, 1.5));
+            list.add(new journal("Journal of Behavioral Economics", 2, 1.8));
+        }
+        else if(subject.equals("AP Psychology")){
+            list.add(new journal("Journal of Psychology", 2, 2.5));
+            list.add(new journal("Psychological Science", 1, 6.0));
+            list.add(new journal("Frontiers in Psychology", 2, 3.0));
+            list.add(new journal("Journal of Applied Psychology", 1, 9.0));
+            list.add(new journal("Psychology Today", 4, 0.5));
+        }
+        else{
+            list.add(new journal("International Journal of Research", 3, 1.0));
+            list.add(new journal("Journal of Academic Studies", 2, 1.5));
+            list.add(new journal("Science and Society", 2, 2.0));
+            list.add(new journal("Research Letters", 3, 1.2));
+            list.add(new journal("Global Journal of Science", 4, 0.8));
+        }
+        return list;
+    }
+
+    static void chooseJournal(player character, researchsubmission s){
+        ArrayList<journal> list=journalsFor(s.subject);
+        main.print("选择期刊（JCR分区 / Impact Factor）：");
+        String[] opts=new String[list.size()];
+        for(int i=0; i<list.size(); i++){
+            journal j=list.get(i);
+            opts[i]=(i+1)+". "+j.name+"（JCR Q"+j.jcr+"，IF "+String.format("%.1f", j.impactfactor)+"）";
+        }
+        main.printoptions(opts);
+        int choice=main.input.nextInt(1, list.size());
+        journal j=list.get(choice-1);
+        s.journal=j.name;
+        s.jcr=j.jcr;
+        s.impactfactor=j.impactfactor;
+        main.print("你选择了"+j.name+"（JCR Q"+j.jcr+"，IF "+String.format("%.1f", j.impactfactor)+"）。");
+    }
+
+    static double deskScore(player character, researchsubmission s){
+        return s.quality*0.8 + 10.0 + character.getLuckiness()*0.05
+                + (s.jcr-1)*10.0
+                - Math.max(0.0, s.impactfactor-2.0)*3.0;
+    }
+
+    static void journalRejectChoice(player character, researchsubmission s){
+        main.print("初审被拒，请选择：");
+        main.printoptions(new String[]{"1. 重投其他期刊", "2. 打磨论文后重投", "3. 再也不投稿"});
+        int choice=main.input.nextInt(1, 3);
+        if(choice==3){
+            s.award="Desk Reject";
+            s.done=true;
+            main.print("你决定不再投稿。");
+            return;
+        }
+        if(choice==2){
+            s.quality=Math.min(100, s.quality+5);
+            main.print("你打磨了论文，质量+5，当前质量"+s.quality+"/100。");
+        }
+        chooseJournal(character, s);
+        s.phase="JOURNAL_DESK";
+        s.nextdate=mainline.adddays(main.year, main.month, main.day, 7);
+        main.print("一周后进行初审。");
     }
 
     /* 每天检查科研投稿时间线（不受考试日影响） */
@@ -557,18 +712,43 @@ public class research {
     }
 
     static void processJournal(player character, researchsubmission s){
-        int roll=(int)(Math.random()*100);
-        int threshold=Math.min(90, 30+s.quality*2+character.getResearchexp()/2);
-        if(roll<threshold){
-            s.award="期刊录用";
-            main.print("期刊审稿结果：你的论文被录用了。");
-            character.getResearchlist().add(s.projectname+"（期刊）：录用");
+        if(s.phase.equals("JOURNAL_DESK")){
+            double desk=deskScore(character, s);
+            if(desk<50.0){
+                main.print("初审结果：Desk Reject。");
+                journalRejectChoice(character, s);
+            }
+            else{
+                main.print("初审结果：Under Review。");
+                s.phase="JOURNAL_REVIEW";
+                s.nextdate=mainline.adddays(main.year, main.month, main.day, 30);
+                main.print("一个月后公布同行评审结果。");
+            }
         }
-        else{
-            s.award="期刊拒稿";
-            main.print("期刊审稿结果：你的论文被拒稿了。");
+        else if(s.phase.equals("JOURNAL_REVIEW")){
+            int roll=(int)(Math.random()*3);
+            if(roll==2){
+                main.print("你遇到了AI审稿，审稿人给你提了一大堆莫名其妙的意见，最后被Reject了");
+                s.award="AI审稿拒稿";
+                s.done=true;
+                return;
+            }
+            double review=s.quality*0.8 + character.getLuckiness()*0.1 + (Math.random()*21.0-10.0);
+            String result;
+            if(review>=75.0){
+                result="Accept";
+            }
+            else if(review>=60.0){
+                result="Minor Revision";
+            }
+            else{
+                result="Major Revision";
+            }
+            s.award=result;
+            s.done=true;
+            main.print("同行评审结果："+result+"。");
+            character.getResearchlist().add(s.projectname+"（期刊："+s.journal+"）："+result);
         }
-        s.done=true;
     }
 
     static int nextSunday(int date){

@@ -14,6 +14,8 @@ public class researchsubmission implements java.io.Serializable {
     public boolean bribe_semi;
     public boolean bribe_final;
     public String journal="";
+    public int jcr;
+    public double impactfactor;
     public String award="";
     public int quality;
     public boolean done;

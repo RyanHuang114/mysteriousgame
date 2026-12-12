@@ -19,6 +19,7 @@ public class researchproject implements java.io.Serializable {
     public boolean productcompleted;
     public int exp;
     public int datadays;
+    public int quality;
 
     public researchproject(){
         this("", "", 0.0, 0, 0.0, 0.0, "", "");
