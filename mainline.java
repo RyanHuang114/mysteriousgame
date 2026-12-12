@@ -300,6 +300,10 @@ public class mainline {
             character.setDailygain(idx, character.getDailygain(idx)+value);
         }
     }
+    /*每日精力池：生命值/10-1，再在现有基础上减半（整数向下取整） */
+    public static int dailyenergy(int live){
+        return (live/10 - 1) / 2;
+    }
     /*每日精力结算：当天结束时精力为负，则心情值-10、生命值-10 */
     public static void energysettle(player character){
         main.print("今日精力剩余："+character.getEnergy());
@@ -311,6 +315,14 @@ public class mainline {
             main.print("你的精力透支了，心情值-10，生命值-10");
             character.setMood(character.getMood()-10);
             character.setLive(character.getLive()-10);
+        }
+        /* 按当天最终的生命/心情值更新debuff计时器 */
+        character.updateDebuffTimers();
+    }
+    /* 生命值低于75时，每天有1/4概率猝死 */
+    public static void suddendeath(player character){
+        if(character.getLive()<75 && (int)(Math.random()*4)==2){
+            character.setsuddendeath(true);
         }
     }
     public static String[] lessongame={"飞行棋","雀魂","打瓦","掼蛋","反正就是玩手机了"};
@@ -1160,14 +1172,13 @@ public class mainline {
         double toefl=character.gettoeflscorevalue()/6.0*15;
         double research=character.getResearchlist().isEmpty()?0:10;
         double contest=contestscore(character);
-        /* 社团/其他活动当前没有内容，先按0分；以后有内容再各按10分 */
-        double club=character.getClublist().isEmpty()?0:10;
-        double other=character.getOtherlist().isEmpty()?0:10;
+        /* 社团/其他活动默认获得15分；以后有内容可再细分 */
+        double clubother=15;
         double ap=apscorecomponent(character);
         double luck=character.getLuckiness()*0.1;
         double breadth=breadthscore(character);
         double difficulty=c.getSchooldifficulty()*5 + character.getMajordifficulty()*5;
-        return gpa+essay+sat+toefl+research+contest+club+other+ap+luck+breadth-difficulty;
+        return gpa+essay+sat+toefl+research+contest+clubother+ap+luck+breadth-difficulty;
     }
     /*12/1~12/15结算当天的早申结果：ED先，ED offer直接结束游戏 */
     public static void settleearly(player character, int day){

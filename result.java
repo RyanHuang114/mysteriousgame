@@ -2,11 +2,14 @@ package mysteriousgame;
 
 public class result {
     public static boolean isresult(player character){
-        return(suicide(character)||expel(character)||cheated(character)||cheatcaught(character)||apply(character));
+        return(suicide(character)||suddendeath(character)||expel(character)||cheated(character)||cheatcaught(character)||apply(character));
     }
     public static String findresult(player character){
         if(suicide(character)){
             return "由于心情值过低，你患上了抑郁症，最终自杀了。";
+        }
+        else if(suddendeath(character)){
+            return "由于生命值长期过低，你的身体终于支撑不住，你猝死了。";
         }
         else if(expel(character)){
             return "由于某些不可言说的原因，学校把你开除了";
@@ -39,6 +42,9 @@ public class result {
         else{
             return false;
         }
+    }
+    public static boolean suddendeath(player character){
+        return character.issuddendeath();
     }
     public static boolean expel(player character){
         if(character.getStudent_status()<25){

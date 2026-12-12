@@ -264,6 +264,25 @@ public class player implements java.io.Serializable {
     public void add_mooddebufftime(){
         this.mooddebuff_time++;
     }
+    /* 每日更新生命/心情debuff计时：<75 +1，<50 +2，>75 -1，最低为0 */
+    public void updateDebuffTimers(){
+        livedebuff_time=nextDebuffTime(live, livedebuff_time);
+        mooddebuff_time=nextDebuffTime(mood, mooddebuff_time);
+        liveisdebuff=live<75;
+        moodisdebuff=mood<75;
+    }
+    private int nextDebuffTime(int value, int time){
+        if(value<50){
+            return time+2;
+        }
+        if(value<75){
+            return time+1;
+        }
+        if(value>75){
+            return Math.max(0, time-1);
+        }
+        return time;
+    }
     /*体育课次数：每上5次体育课，生命值上限+2 */
     private int pecount;
     public int getPecount() {
@@ -667,6 +686,13 @@ public class player implements java.io.Serializable {
     public void setapplydone(boolean applydone) {
         this.applydone = applydone;
     }
+    private boolean suddendeath;
+    public boolean issuddendeath() {
+        return suddendeath;
+    }
+    public void setsuddendeath(boolean suddendeath) {
+        this.suddendeath = suddendeath;
+    }
     public player(){
         this("");
     }
@@ -674,29 +700,29 @@ public class player implements java.io.Serializable {
         this.name=name;
         int ran= (int)(Math.random()*3);
         if(ran==0){
+            mood=80;
+            mood_max=80;
+        }
+        else if(ran==1){
             mood=100;
             mood_max=100;
         }
-        else if(ran==1){
-            mood=120;
-            mood_max=120;
-        }
         else{
-            mood=150;
-            mood_max=150;
+            mood=130;
+            mood_max=130;
         }
         ran= (int)(Math.random()*3);
         if(ran==0){
+            live=80;
+            live_max=80;
+        }
+        else if(ran==1){
             live=100;
             live_max=100;
         }
-        else if(ran==1){
-            live=120;
-            live_max=120;
-        }
         else{
-            live=150;
-            live_max=150;
+            live=130;
+            live_max=130;
         }
         ran= (int)(Math.random()*3);
         if(ran==0){
@@ -735,6 +761,7 @@ public class player implements java.io.Serializable {
         livedebuff_time=0;
         moodisdebuff=false;
         mooddebuff_time=0; 
+        suddendeath=false;
         energy=10;
         pecount=0;
         toeflbanned=false;

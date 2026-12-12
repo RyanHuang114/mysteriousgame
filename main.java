@@ -211,7 +211,7 @@ java -cp build mysteriousgame.main */
             }
             dailyeventlist.clear();
             dailyeventlist=mainline.findevents(character, month,day);
-            character.setEnergy(character.getLive()/10 - 1);
+            character.setEnergy(mainline.dailyenergy(character.getLive()));
             character.resetDailygain();
             boolean examday=mainline.isexamday();
             if(!examday){
@@ -233,6 +233,7 @@ java -cp build mysteriousgame.main */
             }
             mainline.applydaily(character);
             mainline.energysettle(character);
+            mainline.suddendeath(character);
             if(!examday){
                 research.scan(character);
             }
