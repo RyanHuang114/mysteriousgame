@@ -55,6 +55,9 @@ let autoAnswerOnce = null;
 let outputChain = Promise.resolve();
 let typeGeneration = 0;
 let currentTypedLine = null;
+let lastChoiceRequest = null;
+let lastChoiceOptions = null;
+let lastChoiceYN = false;
 
 function isNearBottom() {
   return logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
@@ -152,6 +155,9 @@ io.clear = () => {
   typeGeneration++;
   outputChain = Promise.resolve();
   currentTypedLine = null;
+  lastChoiceRequest = null;
+  lastChoiceOptions = null;
+  lastChoiceYN = false;
   logEl.innerHTML = '';
   currentLines = [];
   pendingLines = [];
@@ -213,6 +219,44 @@ function clearChoices() {
   choicesEl.innerHTML = '';
 }
 
+function sameRequest(a, b) {
+  return !!a && !!b && a.type === b.type && a.min === b.min && a.max === b.max;
+}
+
+function inputRetry() {
+  /* The engine re-asks the same question after rejecting invalid input, but it
+   * does not re-print the options/prompt.  Detect that case. */
+  return pendingLines.some((l) => /输入不能为空|输入无效|请输入 Y 或 N/.test(String(l)));
+}
+
+function rememberChoices(request, options, isYN) {
+  lastChoiceRequest = { type: request.type, min: request.min, max: request.max };
+  lastChoiceOptions = options && options.length >= 2 ? options : null;
+  lastChoiceYN = isYN;
+}
+
+function renderLastChoices(request) {
+  if (!sameRequest(lastChoiceRequest, request)) return false;
+  if (lastChoiceYN) {
+    addChoiceButton('是 (Y)', 'Y', 'quick');
+    addChoiceButton('否 (N)', 'N', 'quick');
+    answerEl.placeholder = '可输入 Y / N，或其他内容（如 skip）';
+    return true;
+  }
+  if (request.type === 'number' && lastChoiceOptions && lastChoiceOptions.length >= 2) {
+    if (lastChoiceOptions.length <= MAX_OPTION_BUTTONS) {
+      for (const opt of lastChoiceOptions) addChoiceButton(opt.text, String(opt.num));
+      answerEl.placeholder = '点击上方选项，或在输入框输入序号';
+    } else {
+      answerEl.placeholder = request.min !== undefined
+        ? `请输入 ${request.min}-${request.max} 之间的序号`
+        : '请输入序号';
+    }
+    return true;
+  }
+  return false;
+}
+
 function addChoiceButton(label, value, cssClass) {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -229,14 +273,18 @@ function renderChoices(request) {
   const isYN = (request.type === 'yn')
     || /Y\/N|y\/n|Y 或 N|y 或 n/.test(lastLine);
 
+  if (inputRetry() && renderLastChoices(request)) return;
+
   if (isYN) {
     addChoiceButton('是 (Y)', 'Y', 'quick');
     addChoiceButton('否 (N)', 'N', 'quick');
     answerEl.placeholder = '可输入 Y / N，或其他内容（如 skip）';
+    rememberChoices(request, [], true);
     return;
   }
 
   const options = detectOptions(pendingLines, request);
+  rememberChoices(request, options, false);
   if (request.type === 'number' && options.length >= 2) {
     if (options.length <= MAX_OPTION_BUTTONS) {
       for (const opt of options) addChoiceButton(opt.text, String(opt.num));

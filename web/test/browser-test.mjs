@@ -278,10 +278,26 @@ async function main() {
     /* force the non-File-System-Access fallback paths so both are testable headless */
     await session.evaluate(`(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; return true; })()`);
 
+    /* 防呆：empty answer must be rejected and re-asked */
+    const yNAsks = (await pendingState(session)).askCount;
+    await sendText(session, '');
+    await waitFor(
+      session,
+      `Array.from(document.querySelectorAll('#log .line')).some(e => e.textContent.includes('输入不能为空，请重新输入。'))`,
+      5000,
+      'empty Y/N rejected',
+    );
+    await waitFor(session, `window.__mg.askCount > ${yNAsks} && !!window.__mg.pending`, 5000, 'Y/N re-ask');
+    check('empty Y/N input is rejected and re-asked', true);
+
     await clickButton(session, 'N');
     await waitFor(session, `window.__mg.askCount >= 2 && !!window.__mg.pending`, 10000, 'name prompt');
     st = await pendingState(session);
     check('name prompt has text input, no choice buttons', st.buttons.length === 0, st.buttons);
+    const nameAsks = st.askCount;
+    await sendText(session, '');
+    await waitFor(session, `window.__mg.askCount > ${nameAsks} && !!window.__mg.pending`, 5000, 'name re-ask after empty');
+    check('empty name input is rejected and re-asked', true);
     await sendText(session, '浏览器测试玩家');
     await waitFor(
       session,
@@ -304,6 +320,27 @@ async function main() {
       buttons: st.buttons,
       placeholder: st.inputPlaceholder,
     });
+    const apAsks = st.askCount;
+    await sendText(session, 'abc');
+    await waitFor(
+      session,
+      `Array.from(document.querySelectorAll('#log .line')).some(e => e.textContent.includes('输入无效，请输入数字。'))`,
+      5000,
+      'non-numeric AP input rejected',
+    );
+    await waitFor(session, `window.__mg.askCount > ${apAsks} && !!window.__mg.pending`, 5000, 'AP re-ask after non-numeric');
+    check('non-numeric number input is rejected and re-asked', true);
+    const apAsks2 = (await pendingState(session)).askCount;
+    const apMax = (await pendingState(session)).pending.max;
+    await sendText(session, '99');
+    await waitFor(
+      session,
+      `Array.from(document.querySelectorAll('#log .line')).some(e => e.textContent.includes('输入无效，请输入 1 到 ${apMax} 之间的数字。'))`,
+      5000,
+      'out-of-range AP input rejected',
+    );
+    await waitFor(session, `window.__mg.askCount > ${apAsks2} && !!window.__mg.pending`, 5000, 'AP re-ask after out-of-range');
+    check('out-of-range number input is rejected and re-asked', true);
     await sendText(session, '2');
     await waitFor(session, `window.__mg.pending && window.__mg.pending.type === 'number'`, 10000, 'second AP ask');
     await sendText(session, '4');
