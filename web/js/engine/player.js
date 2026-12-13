@@ -3,6 +3,22 @@
 import { random, shuffle } from './rng.js';
 import * as mainline from './mainline.js';
 import { Classmate, College, Contest, ResearchCooldown, ResearchProject, ResearchSubmission, makeClassmates } from './entities.js';
+import { VitalState } from './domain/vitalState.js';
+import { AcademicsState } from './domain/academicsState.js';
+import { AdmissionsState } from './domain/admissionsState.js';
+import { ResearchState } from './domain/researchState.js';
+import { IntegrityState } from './domain/integrityState.js';
+
+const domainViews = new WeakMap();
+
+function viewSlot(owner) {
+  let slot = domainViews.get(owner);
+  if (!slot) {
+    slot = {};
+    domainViews.set(owner, slot);
+  }
+  return slot;
+}
 
 export class player {
   constructor(name = '') {
@@ -703,5 +719,36 @@ export class player {
   }
   setsuddendeath(v) {
     this.suddendeath = v;
+  }
+
+  /* 子域视图不挂在实例字段上，save 的 Object.keys 不会把它们写进 v3。 */
+  vitals() {
+    const slot = viewSlot(this);
+    if (!slot.vitals) slot.vitals = new VitalState(this);
+    return slot.vitals;
+  }
+
+  academics() {
+    const slot = viewSlot(this);
+    if (!slot.academics) slot.academics = new AcademicsState(this);
+    return slot.academics;
+  }
+
+  admissions() {
+    const slot = viewSlot(this);
+    if (!slot.admissions) slot.admissions = new AdmissionsState(this);
+    return slot.admissions;
+  }
+
+  researchState() {
+    const slot = viewSlot(this);
+    if (!slot.research) slot.research = new ResearchState(this);
+    return slot.research;
+  }
+
+  integrity() {
+    const slot = viewSlot(this);
+    if (!slot.integrity) slot.integrity = new IntegrityState(this);
+    return slot.integrity;
   }
 }

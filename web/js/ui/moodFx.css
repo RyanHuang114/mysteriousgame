@@ -1,0 +1,270 @@
+/* Mood distortion overlays — driven by #app[data-fx] and CSS vars from moodFx.js */
+
+:root {
+  --fx-red: 0;
+  --fx-shake: 0px;
+  --fx-invert: 0;
+  --fx-mosaic: 0;
+  --fx-glitch: 0px;
+  --fx-chroma: 0;
+}
+
+#fxRoot {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  overflow: hidden;
+}
+
+#fxRoot .fx-layer {
+  position: absolute;
+  inset: 0;
+}
+
+#moodOverlay {
+  z-index: 1;
+  background: rgba(140, 12, 18, var(--fx-red));
+  mix-blend-mode: multiply;
+  opacity: 1;
+  transition: background 0.35s ease;
+}
+
+#fxMosaic {
+  z-index: 2;
+  opacity: var(--fx-mosaic);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 6px, rgba(0, 0, 0, 0.35) 6px 7px),
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(0, 0, 0, 0.28) 6px 7px);
+  mix-blend-mode: hard-light;
+  transition: opacity 0.2s ease;
+}
+
+#fxInvert {
+  z-index: 3;
+  background: #fff;
+  mix-blend-mode: difference;
+  opacity: var(--fx-invert);
+  transition: opacity 0.08s linear;
+}
+
+#fxTearHost {
+  z-index: 4;
+  overflow: hidden;
+}
+
+.fx-tear {
+  position: absolute;
+  pointer-events: none;
+  border-top: 1px solid rgba(255, 80, 100, 0.35);
+  border-bottom: 1px solid rgba(80, 160, 255, 0.3);
+  background:
+    linear-gradient(90deg, rgba(255, 40, 60, 0.08), transparent 40%, rgba(40, 120, 255, 0.08));
+  box-shadow:
+    2px 0 0 rgba(255, 50, 70, 0.45),
+    -2px 0 0 rgba(60, 140, 255, 0.4);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  will-change: transform;
+}
+
+.fx-tear::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.04) 3px 4px
+  );
+}
+
+#scarCanvas {
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#fxFloatHost,
+#fxPopupHost {
+  z-index: 6;
+  position: absolute;
+  inset: 0;
+}
+
+#fxPopupHost {
+  pointer-events: none;
+}
+
+.fx-float {
+  position: absolute;
+  color: rgba(255, 180, 180, 0.75);
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  animation: fxDrift linear forwards;
+  text-shadow: 1px 0 rgba(80, 140, 255, 0.4), -1px 0 rgba(255, 40, 40, 0.35);
+}
+
+.fx-float.smile {
+  font-size: 1.4rem;
+  color: #f5d76e;
+  text-shadow: none;
+  animation-name: fxSmile;
+}
+
+@keyframes fxDrift {
+  from { transform: translate(0, 0) rotate(0deg); opacity: 0.85; }
+  to { transform: translate(var(--dx, 40px), var(--dy, -80px)) rotate(12deg); opacity: 0; }
+}
+
+@keyframes fxSmile {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--dx, -30px), var(--dy, 60px)) scale(1.2); opacity: 0; }
+}
+
+.fx-popup {
+  pointer-events: auto;
+  position: absolute;
+  min-width: 140px;
+  max-width: 240px;
+  padding: 10px 12px 8px;
+  background: #1a1012;
+  border: 1px solid #6a2030;
+  color: #f0c0c0;
+  font-size: 0.78rem;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 6;
+}
+
+.fx-popup .fx-popup-close {
+  display: block;
+  margin-top: 8px;
+  width: 100%;
+  background: #3a1820;
+  border: 1px solid #7a3040;
+  color: #e8b0b0;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+#fxClimax {
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  color: #c8c8c8;
+  font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+  font-size: clamp(10px, 1.6vw, 14px);
+  line-height: 1.25;
+  white-space: pre;
+  letter-spacing: 0.02em;
+  text-align: center;
+  pointer-events: auto;
+}
+
+#fxClimax.active {
+  display: flex;
+}
+
+#fxClimax.black {
+  background: #000;
+  color: transparent;
+}
+
+#fxClimax .ascii {
+  opacity: 0.92;
+  transform-origin: 50% 75%;
+  will-change: transform;
+}
+
+#fxClimax .ascii.fp {
+  transform: perspective(520px) rotateX(12deg) scale(1.02);
+}
+
+#fxClimax .ascii.fp.depth-1 {
+  transform: perspective(520px) rotateX(10deg) scale(1.0);
+  letter-spacing: 0.04em;
+}
+
+#fxClimax .ascii.fp.depth-2 {
+  transform: perspective(480px) rotateX(14deg) scale(1.08);
+  opacity: 0.95;
+}
+
+#fxClimax .ascii.fp.depth-3 {
+  transform: perspective(400px) rotateX(18deg) scale(1.18);
+  opacity: 1;
+}
+
+#fxClimax .ascii.fp.depth-4 {
+  transform: perspective(360px) rotateX(6deg) scale(1.05);
+  opacity: 0.85;
+}
+
+#app.fx-shake {
+  animation: fxShake steps(2) infinite;
+  animation-duration: calc(0.12s + (1 - min(var(--fx-shake-amt, 0), 1)) * 0.4s);
+}
+
+@keyframes fxShake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(calc(var(--fx-shake) * -1), calc(var(--fx-shake) * 0.4)); }
+  50% { transform: translate(var(--fx-shake), calc(var(--fx-shake) * -0.3)); }
+  75% { transform: translate(calc(var(--fx-shake) * 0.5), var(--fx-shake)); }
+  100% { transform: translate(0, 0); }
+}
+
+#app[data-fx="mid"] #event,
+#app[data-fx="low"] #event,
+#app[data-fx="bad"] #event,
+#app[data-fx="worse"] #event,
+#app[data-fx="critical"] #event,
+#app[data-fx="bleed"] #event,
+#app[data-fx="zero"] #event {
+  text-shadow:
+    calc(var(--fx-glitch) * 1) 0 rgba(255, 60, 60, 0.45),
+    calc(var(--fx-glitch) * -1) 0 rgba(80, 140, 255, 0.35);
+}
+
+#app[data-fx="bad"] #stage,
+#app[data-fx="worse"] #stage,
+#app[data-fx="critical"] #stage,
+#app[data-fx="bleed"] #stage {
+  animation: fxPanelDrift 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes fxPanelDrift {
+  from { transform: translate(calc(var(--fx-glitch) * -0.5), 0); }
+  to { transform: translate(calc(var(--fx-glitch) * 0.8), calc(var(--fx-glitch) * 0.3)); }
+}
+
+#app.fx-chroma {
+  filter: saturate(calc(1 + var(--fx-chroma))) contrast(calc(1 + var(--fx-chroma) * 0.15)) hue-rotate(calc(var(--fx-chroma) * -12deg));
+}
+
+#choices button.choice.fx-hallucination {
+  border-color: #7a4050;
+  color: #f0d0d0;
+}
+
+#choices button.choice:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.line.glitch {
+  color: #f0a0a0;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+
+.line .g-block {
+  color: #1a1a1a;
+  background: #c04040;
+  padding: 0 1px;
+}

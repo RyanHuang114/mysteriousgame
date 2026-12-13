@@ -1,0 +1,122 @@
+[
+  {
+    "name": "Harvard",
+    "difficulty": 10
+  },
+  {
+    "name": "MIT",
+    "difficulty": 0
+  },
+  {
+    "name": "Stanford",
+    "difficulty": 10
+  },
+  {
+    "name": "Yale",
+    "difficulty": 10
+  },
+  {
+    "name": "Princeton",
+    "difficulty": 10
+  },
+  {
+    "name": "Columbia",
+    "difficulty": 3
+  },
+  {
+    "name": "UChicago",
+    "difficulty": 5
+  },
+  {
+    "name": "Caltech",
+    "difficulty": 0
+  },
+  {
+    "name": "Johns Hopkins",
+    "difficulty": 5
+  },
+  {
+    "name": "Northwestern",
+    "difficulty": 3
+  },
+  {
+    "name": "Duke",
+    "difficulty": 4
+  },
+  {
+    "name": "UPenn",
+    "difficulty": 3
+  },
+  {
+    "name": "Cornell",
+    "difficulty": 4
+  },
+  {
+    "name": "Dartmouth",
+    "difficulty": 3
+  },
+  {
+    "name": "Vanderbilt",
+    "difficulty": 2
+  },
+  {
+    "name": "Rice",
+    "difficulty": 5
+  },
+  {
+    "name": "Notre Dame",
+    "difficulty": 4
+  },
+  {
+    "name": "UC Berkeley",
+    "difficulty": 4
+  },
+  {
+    "name": "UCLA",
+    "difficulty": 3
+  },
+  {
+    "name": "UCD",
+    "difficulty": 2
+  },
+  {
+    "name": "HKU",
+    "difficulty": 4
+  },
+  {
+    "name": "HKUST",
+    "difficulty": 3
+  },
+  {
+    "name": "Cambridge",
+    "difficulty": 4.5
+  },
+  {
+    "name": "IC",
+    "difficulty": 4.5
+  },
+  {
+    "name": "Oxford",
+    "difficulty": 4.5
+  },
+  {
+    "name": "Penn State",
+    "difficulty": 2
+  },
+  {
+    "name": "Arizona State",
+    "difficulty": 1
+  },
+  {
+    "name": "Michigan State",
+    "difficulty": 2
+  },
+  {
+    "name": "UC Riverside",
+    "difficulty": 2
+  },
+  {
+    "name": "University of Oregon",
+    "difficulty": 2
+  }
+]

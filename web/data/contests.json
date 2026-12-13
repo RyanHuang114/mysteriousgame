@@ -1,0 +1,164 @@
+[
+  {
+    "name": "BPhO",
+    "subject": "物理",
+    "difficulty": 5,
+    "month": 11,
+    "team": false,
+    "condition": "award",
+    "conditionParam": "SPC"
+  },
+  {
+    "name": "Physics Bowl",
+    "subject": "物理",
+    "difficulty": 4,
+    "month": 3,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "SPC",
+    "subject": "物理",
+    "difficulty": 2,
+    "month": 2,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "CCO",
+    "subject": "化学",
+    "difficulty": 5,
+    "month": 9,
+    "team": false,
+    "condition": "award",
+    "conditionParam": "CCC"
+  },
+  {
+    "name": "UKChO",
+    "subject": "化学",
+    "difficulty": 3,
+    "month": 1,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "CCC",
+    "subject": "化学",
+    "difficulty": 2,
+    "month": 4,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "BBO",
+    "subject": "生物",
+    "difficulty": 4,
+    "month": 4,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "USABO",
+    "subject": "生物",
+    "difficulty": 4,
+    "month": 9,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "AMC10",
+    "subject": "数学",
+    "difficulty": 3,
+    "month": 11,
+    "team": false,
+    "condition": "grade10",
+    "conditionParam": ""
+  },
+  {
+    "name": "AMC12",
+    "subject": "数学",
+    "difficulty": 4,
+    "month": 11,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "AIME",
+    "subject": "数学",
+    "difficulty": 5,
+    "month": 4,
+    "team": false,
+    "condition": "amcgold",
+    "conditionParam": ""
+  },
+  {
+    "name": "HMMT",
+    "subject": "数学",
+    "difficulty": 7,
+    "month": 1,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "BMT",
+    "subject": "数学",
+    "difficulty": 7,
+    "month": 10,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "PUMAC",
+    "subject": "数学",
+    "difficulty": 10,
+    "month": 1,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "USACO",
+    "subject": "计算机",
+    "difficulty": 5,
+    "month": 0,
+    "team": false,
+    "condition": "none",
+    "conditionParam": ""
+  },
+  {
+    "name": "IEO",
+    "subject": "经济",
+    "difficulty": 5,
+    "month": 0,
+    "team": true,
+    "condition": "team",
+    "conditionParam": ""
+  },
+  {
+    "name": "HIMCM",
+    "subject": "数学建模",
+    "difficulty": 5,
+    "month": 11,
+    "team": true,
+    "condition": "team",
+    "conditionParam": ""
+  },
+  {
+    "name": "IMMC",
+    "subject": "数学建模",
+    "difficulty": 4,
+    "month": 2,
+    "team": true,
+    "condition": "team",
+    "conditionParam": ""
+  }
+]

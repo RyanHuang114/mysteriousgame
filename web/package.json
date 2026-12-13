@@ -6,6 +6,7 @@
   "description": "Mysterious Game - native JavaScript port of the Java/Swing game (no JVM)",
   "scripts": {
     "start": "node ../serve-web.js",
+    "test": "npm run test:engine && npm run test:save-load",
     "test:engine": "node test/import-smoke.mjs && node test/autoplay-smoke.mjs",
     "test:save-load": "node test/save-load-test.mjs",
     "test:browser": "node test/browser-test.mjs"

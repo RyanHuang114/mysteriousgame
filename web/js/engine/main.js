@@ -14,36 +14,31 @@ import * as cheatevent from './cheatevent.js';
 import * as achievements from './achievements.js';
 import * as result from './result.js';
 import * as save from './save.js';
-import { GameInput, SkipException } from './input.js';
-import { io, emitLine } from './io.js';
+import { GameInput, SkipException, ResultException } from './input.js';
+import { io, setInput, print as writePrint, printoptions as writeOptions, printline as writeLine, emitStatus } from './io.js';
 import { random } from './rng.js';
 import { fixed, parseIntStrict } from './util.js';
 import { player } from './player.js';
+import { session } from './session.js';
+import * as calendarMath from './calendarMath.js';
+import { ensureCatalogs } from './systems/catalogs.js';
+import { buildHudSnapshot } from './hudSnapshot.js';
+
+export { session };
 
 /* 初次启动顺序：是否读档----否----创建角色----输入姓名---创建player---开始前说明---
    调用mainline启动主线---显示玩家信息---启动计时循环 */
 export const main = {
-  year: 0,
-  month: 0,
-  day: 0,
-  grade: 0,
-  semester: 0,
-  dailyeventlist: [],
-  futureeventlist: [],
-  futureeventtime: [],
   input: null,
-  loadedgame: false,
-  startskipdate: 0,
-  character: null,
 
   print(text) {
-    emitLine(text, 'typed');
+    writePrint(text);
   },
   printoptions(options) {
-    for (let i = 0; i < options.length; i++) emitLine(options[i], 'instant');
+    writeOptions(options);
   },
   printline() {
-    emitLine('----------------------------------------------------------', 'instant');
+    writeLine();
   },
   showupdatelog() {
     showupdatelog();
@@ -55,6 +50,41 @@ export const main = {
     showdevelopers();
   },
 };
+
+const sessionFields = ['year', 'month', 'day', 'grade', 'semester', 'dailyeventlist', 'futureeventlist', 'futureeventtime', 'loadedgame', 'startskipdate'];
+for (let i = 0; i < sessionFields.length; i++) {
+  const key = sessionFields[i];
+  Object.defineProperty(main, key, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      return session[key];
+    },
+    set(value) {
+      session[key] = value;
+    },
+  });
+}
+Object.defineProperty(main, 'character', {
+  enumerable: true,
+  configurable: true,
+  get() {
+    return session.currentplayer;
+  },
+  set(value) {
+    session.currentplayer = value;
+  },
+});
+Object.defineProperty(main, 'currentplayer', {
+  enumerable: true,
+  configurable: true,
+  get() {
+    return session.currentplayer;
+  },
+  set(value) {
+    session.currentplayer = value;
+  },
+});
 
 /* ==================== 更新日志（手动填写） ==================== */
 export const updatelog = [
@@ -123,7 +153,9 @@ export function printoptions(options) {
 
 /* ==================== 入口 ==================== */
 export async function start() {
+  await ensureCatalogs();
   main.input = new GameInput();
+  setInput(main.input);
   main.input.enabled = false;
   if (io.clear) io.clear();
   showupdatelog();
@@ -196,13 +228,14 @@ export async function game(character) {
   }
   main.loadedgame = false;
   if (main.startskipdate !== 0) {
-    mainline.skipsetdate(mainline.dateyear(main.startskipdate), mainline.datemonth(main.startskipdate), mainline.dateday(main.startskipdate));
+    mainline.skipsetdate(calendarMath.dateyear(main.startskipdate), calendarMath.datemonth(main.startskipdate), calendarMath.dateday(main.startskipdate));
     main.startskipdate = 0;
   }
   while (true) {
     try {
+      if (session.abortToResult) break;
       show(character);
-      if (result.isresult(character)) {
+      if (result.isresult(character) || session.abortToResult) {
         print(character.getName() + '，你已触发结局判定');
         printline();
         break;
@@ -241,6 +274,8 @@ export async function game(character) {
       main.dailyeventlist.length = 0;
       main.dailyeventlist = mainline.findevents(character, main.month, main.day);
       character.setEnergy(mainline.dailyenergy(character.getLive()));
+      mainline.beginEnergyDay();
+      pushStatus(character);
       character.resetDailygain();
       const examday = mainline.isexamday();
       if (!examday) {
@@ -268,15 +303,29 @@ export async function game(character) {
       delay();
       printline();
     } catch (e) {
+      if (e instanceof ResultException) {
+        if (!session.uiPrintedResult) {
+          print(character.getName() + '，你已触发结局判定');
+          printline();
+        }
+        break;
+      }
       if (e instanceof SkipException) {
+        if (e.targetDate !== 0) {
+          mainline.skipsetdate(calendarMath.dateyear(e.targetDate), calendarMath.datemonth(e.targetDate), calendarMath.dateday(e.targetDate));
+        }
         main.dailyeventlist.length = 0;
         continue;
       }
       throw e;
     }
   }
+  session.abortToResult = false;
   achievements.checkEnd(character);
-  print(result.findresult(character));
+  if (!session.uiPrintedResult) {
+    print(result.findresult(character));
+  }
+  session.uiPrintedResult = false;
   showafterword();
   showdevelopers();
   showquery();
@@ -316,14 +365,14 @@ export async function resolveevents(events, character) {
     print('你发现了一个事件/任务，请选择是否接受(Y/N):' + event);
     const read = await main.input.nextLine();
     if (read === 'Y') {
-      if (event === '上课' && mainline.weekday(main.year, main.month, main.day) === 0
+      if (event === '上课' && calendarMath.weekday(main.year, main.month, main.day) === 0
         && !character.isSeriousweek()) {
         print('这一周都认真上课吗？(Y/N)');
         const week = await main.input.nextLine();
         if (week === 'Y') {
           character.setSeriousweek(true);
-          const w = mainline.weekday(main.year, main.month, main.day);
-          character.setSeriousweekend(mainline.adddays(main.year, main.month, main.day, 6 - w));
+          const w = calendarMath.weekday(main.year, main.month, main.day);
+          character.setSeriousweekend(calendarMath.adddays(main.year, main.month, main.day, 6 - w));
           print('这一周你都会认真上课。');
         }
       }
@@ -534,10 +583,27 @@ export function show(character) {
   show_playerinfo(character);
 }
 export function show_time() {
-  print(main.year + '年' + main.month + '月' + main.day + '日 ' + mainline.weekdayname(mainline.weekday(main.year, main.month, main.day)) + '，' + main.grade + '年级第' + main.semester + '学期');
+  print(main.year + '年' + main.month + '月' + main.day + '日 ' + calendarMath.weekdayname(calendarMath.weekday(main.year, main.month, main.day)) + '，' + main.grade + '年级第' + main.semester + '学期');
 }
 export function show_playerinfo(character) {
   print('生命值:' + character.getLive() + '/' + character.getLive_max() + ' 心情值:' + character.getMood() + '/' + character.getMood_max() + ' GPA:' + fixed(character.getLastsemestergpa(), 2) + ' 身份:' + character.getNationality() + ' 金钱:' + character.getMoney());
+  pushStatus(character);
+}
+
+function pushStatus(character) {
+  try {
+    const weekday = calendarMath.weekdayname(calendarMath.weekday(main.year, main.month, main.day));
+    emitStatus(buildHudSnapshot(character, {
+      year: main.year,
+      month: main.month,
+      day: main.day,
+      weekday,
+      grade: main.grade,
+      semester: main.semester,
+    }));
+  } catch (e) {
+    /* soft status is optional for headless tests */
+  }
 }
 /* Presentation-only delay from the desktop build (Thread.sleep). */
 export function delay(ms) {

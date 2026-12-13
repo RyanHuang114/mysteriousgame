@@ -1,0 +1,38 @@
+[
+  {
+    "name": "工程",
+    "difficulty": 5
+  },
+  {
+    "name": "艺术",
+    "difficulty": 1
+  },
+  {
+    "name": "文学",
+    "difficulty": 2
+  },
+  {
+    "name": "商科",
+    "difficulty": 3
+  },
+  {
+    "name": "计算机",
+    "difficulty": 5
+  },
+  {
+    "name": "数学",
+    "difficulty": 5
+  },
+  {
+    "name": "物理",
+    "difficulty": 4
+  },
+  {
+    "name": "生物",
+    "difficulty": 4
+  },
+  {
+    "name": "化学",
+    "difficulty": 4
+  }
+]

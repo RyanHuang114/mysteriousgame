@@ -1,24 +1,24 @@
-/* UI layer: DOM rendering, choice buttons, text input, JSON file save/load.
- *
- * This file is the only place that touches the DOM / browser APIs.  The game
- * engine (js/engine/*) stays completely host-agnostic: it only calls io.out /
- * io.ask / io.storage.
- *
- * Manual save/load uses local JSON files as the primary mechanism:
- *   - save: File System Access API showSaveFilePicker() when available
- *           (Chrome/Edge, HTTPS or localhost), otherwise Blob + <a download>.
- *   - load: showOpenFilePicker() when available, otherwise <input type=file>.
- * localStorage is kept only as an automatic daily crash-protection backup.
+/* UI layer: status / brief / current-event / radar / choices.
+ * Engine stays host-agnostic via io.out / io.ask / io.status / io.storage.
  */
 
 import { io } from '../engine/io.js';
 import * as engine from '../engine/main.js';
+import { session } from '../engine/session.js';
+import { ResultException } from '../engine/input.js';
+import { findresult } from '../engine/result.js';
+import { createMoodFx } from './moodFx.js';
+import { createMoodLab } from './moodLab.js';
 
 const SAVE_KEY = 'mysteriousgame.save';
 const MAX_OPTION_BUTTONS = 6;
+const MAX_BRIEF = 14;
 const TYPE_DELAY_MS = new URLSearchParams(window.location.search).has('fast') ? 0 : 25;
 
-const logEl = document.getElementById('log');
+const appEl = document.getElementById('app');
+const fxRoot = document.getElementById('fxRoot');
+const eventEl = document.getElementById('event');
+const briefEl = document.getElementById('brief');
 const choicesEl = document.getElementById('choices');
 const answerEl = document.getElementById('answer');
 const sendBtn = document.getElementById('sendBtn');
@@ -28,8 +28,27 @@ const loadFileInput = document.getElementById('loadFileInput');
 const clearBtn = document.getElementById('clearBtn');
 const reloadBtn = document.getElementById('reloadBtn');
 const saveStatusEl = document.getElementById('saveStatus');
+const statusBarEl = document.getElementById('statusbar');
+const statusDateEl = document.getElementById('statusDate');
+const statusLiveEl = document.getElementById('statusLive');
+const statusMoodEl = document.getElementById('statusMood');
+const statusGpaEl = document.getElementById('statusGpa');
+const statusIdEl = document.getElementById('statusId');
+const statusMoneyEl = document.getElementById('statusMoney');
+const statusEnergyEl = document.getElementById('statusEnergy');
+const energyChipEl = document.getElementById('energyChip');
+const meterLiveEl = document.getElementById('meterLive');
+const meterMoodEl = document.getElementById('meterMood');
+const radarEl = document.getElementById('radar');
+const dueListEl = document.getElementById('duelist');
 
-/* ==================== storage adapter (localStorage backup) ==================== */
+let climaxHold = false;
+let climaxBuffer = [];
+let pendingReject = null;
+let suppressMoodGlitch = false;
+let moodFx = null;
+let moodLab = null;
+
 const storage = {
   loadSave() {
     return window.localStorage.getItem(SAVE_KEY);
@@ -44,9 +63,9 @@ const storage = {
 };
 io.storage = storage;
 
-/* ==================== log rendering ==================== */
 let currentLines = [];
 let pendingLines = [];
+let eventBlock = [];
 let pendingResolve = null;
 let currentRequest = null;
 let askCount = 0;
@@ -58,38 +77,156 @@ let currentTypedLine = null;
 let lastChoiceRequest = null;
 let lastChoiceOptions = null;
 let lastChoiceYN = false;
+let lastHud = null;
 
-function isNearBottom() {
-  return logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
+function pct(n, max) {
+  if (!max || max <= 0) return 0;
+  const v = (100 * n) / max;
+  if (v < 0) return 0;
+  if (v > 100) return 100;
+  return v;
 }
 
-function scrollToBottom() {
-  logEl.scrollTop = logEl.scrollHeight;
+function setStatus(text, kind) {
+  saveStatusEl.textContent = text;
+  saveStatusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function canDistort() {
+  return !suppressMoodGlitch && !!moodFx && moodFx.glyphsActive && moodFx.glyphsActive();
+}
+
+function maybeGlitchText(text) {
+  if (!canDistort()) return { text: String(text ?? ''), glitched: false };
+  return moodFx.cookText(text);
+}
+
+function flushClimaxBuffer() {
+  const pending = climaxBuffer.slice();
+  climaxBuffer = [];
+  for (let i = 0; i < pending.length; i++) {
+    const item = pending[i];
+    outputChain = outputChain.then(() => appendOutputLine(item.text, item.kind));
+  }
+  return outputChain;
+}
+
+function scrollEventBottom() {
+  eventEl.scrollTop = eventEl.scrollHeight;
+}
+
+function summarizeBlock(lines) {
+  const clean = lines.map((l) => String(l).trim()).filter((l) => l && !/^-+$/.test(l) && !l.startsWith('生命值:'));
+  if (clean.length === 0) return '';
+  let pick = clean[0];
+  for (let i = 0; i < clean.length; i++) {
+    if (/年.*月.*日/.test(clean[i])) {
+      pick = clean[i];
+      break;
+    }
+  }
+  if (pick.length > 42) pick = pick.slice(0, 40) + '…';
+  return pick;
+}
+
+function pushBrief(summary) {
+  if (!summary || !briefEl) return;
+  const div = document.createElement('div');
+  div.className = 'brief-item';
+  div.dataset.raw = summary;
+  const cooked = maybeGlitchText(summary);
+  if (canDistort()) {
+    moodFx.bindGlyph(div, cooked.text, 'html');
+  } else {
+    div.textContent = summary;
+  }
+  if (cooked.glitched) div.classList.add('glitch');
+  briefEl.appendChild(div);
+  while (briefEl.children.length > MAX_BRIEF) {
+    briefEl.removeChild(briefEl.firstChild);
+  }
+  briefEl.scrollTop = briefEl.scrollHeight;
+}
+
+/** Rebuild visible narrative/status/choices for the current mood tier (clean → recook). */
+function rebuildTextsForMood() {
+  if (eventEl) {
+    eventEl.innerHTML = '';
+    for (let i = 0; i < eventBlock.length; i++) {
+      appendEventDom(eventBlock[i]);
+    }
+  }
+  if (briefEl) {
+    const items = Array.from(briefEl.children);
+    for (let i = 0; i < items.length; i++) {
+      const div = items[i];
+      const raw = div.dataset.raw || div.textContent || '';
+      div.dataset.raw = raw;
+      div.classList.remove('glitch');
+      const cooked = maybeGlitchText(raw);
+      if (canDistort()) {
+        moodFx.bindGlyph(div, cooked.text, 'html');
+        if (cooked.glitched) div.classList.add('glitch');
+      } else {
+        div.textContent = raw;
+      }
+    }
+  }
+  if (currentRequest && pendingResolve) renderChoices(currentRequest);
+}
+
+function archiveEventBlock() {
+  const summary = summarizeBlock(eventBlock);
+  if (summary) pushBrief(summary);
+  eventBlock = [];
+  if (eventEl) eventEl.innerHTML = '';
+}
+
+function appendEventDom(text, cssClass) {
+  const cooked = maybeGlitchText(text);
+  const div = document.createElement('div');
+  div.className = 'line'
+    + (cssClass ? ' ' + cssClass : '')
+    + (cooked.glitched ? ' glitch' : '');
+  const display = cooked.text === '' ? '\u00a0' : cooked.text;
+  if (canDistort()) {
+    moodFx.bindGlyph(div, display === '\u00a0' ? String(text ?? '') : display, 'html');
+  } else {
+    div.textContent = display;
+  }
+  eventEl.appendChild(div);
+  scrollEventBottom();
 }
 
 function appendLine(text, cssClass) {
-  const div = document.createElement('div');
-  div.className = 'line' + (cssClass ? ' ' + cssClass : '');
-  div.textContent = text === '' ? '\u00a0' : text;
-  logEl.appendChild(div);
-  currentLines.push(text);
-  pendingLines.push(text);
+  const raw = text === undefined || text === null ? '' : String(text);
+  currentLines.push(raw);
+  pendingLines.push(raw);
   mdebug.lines = currentLines;
-  if (isNearBottom()) scrollToBottom();
+
+  if (/^-+$/.test(raw.trim()) || (/^\d{4}年\d{1,2}月\d{1,2}日/.test(raw.trim()) && eventBlock.length > 2)) {
+    archiveEventBlock();
+  }
+  eventBlock.push(raw);
+  appendEventDom(raw, cssClass);
 }
 
-/* main.print() lines are typed character-by-character like the desktop build.
- * printline()/printoptions() lines are emitted as instant lines. */
 function appendTypedLine(text, cssClass) {
-  const display = text === '' ? '\u00a0' : text;
-  const div = document.createElement('div');
-  div.className = 'line' + (cssClass ? ' ' + cssClass : '');
-  logEl.appendChild(div);
-  currentLines.push(text);
-  pendingLines.push(text);
+  const raw = text === undefined || text === null ? '' : String(text);
+  currentLines.push(raw);
+  pendingLines.push(raw);
   mdebug.lines = currentLines;
+  eventBlock.push(raw);
+
+  const cooked = maybeGlitchText(raw);
+  const display = cooked.text === '' ? '\u00a0' : cooked.text;
+  const div = document.createElement('div');
+  div.className = 'line'
+    + (cssClass ? ' ' + cssClass : '')
+    + (cooked.glitched ? ' glitch' : '');
+  eventEl.appendChild(div);
   const gen = typeGeneration;
-  if (isNearBottom()) scrollToBottom();
+  scrollEventBottom();
   if (display === '\u00a0') {
     div.textContent = display;
     return Promise.resolve();
@@ -100,18 +237,25 @@ function appendTypedLine(text, cssClass) {
     function finish() {
       if (finished) return;
       finished = true;
-      div.textContent = display;
+      if (canDistort()) {
+        moodFx.bindGlyph(div, display, 'html');
+      } else {
+        div.textContent = display;
+      }
       if (currentTypedLine && currentTypedLine.div === div) currentTypedLine = null;
-      if (isNearBottom()) scrollToBottom();
+      scrollEventBottom();
       resolve();
     }
     currentTypedLine = { div, finish };
     function tick() {
       if (finished) return;
-      if (gen !== typeGeneration || i >= display.length) { finish(); return; }
+      if (gen !== typeGeneration || i >= display.length) {
+        finish();
+        return;
+      }
       div.textContent += display.charAt(i);
       i++;
-      if (isNearBottom()) scrollToBottom();
+      scrollEventBottom();
       setTimeout(tick, TYPE_DELAY_MS);
     }
     tick();
@@ -119,17 +263,261 @@ function appendTypedLine(text, cssClass) {
 }
 
 function appendOutputLine(text, kind) {
-  if (kind === 'typed') {
-    return appendTypedLine(text);
-  }
-  appendLine(text);
+  if (kind === 'typed') return appendTypedLine(text);
+  appendLine(text, kind === 'instant' && String(text).startsWith('---') ? 'rule' : undefined);
   return Promise.resolve();
 }
 
-function setStatus(text, kind) {
-  saveStatusEl.textContent = text;
-  saveStatusEl.className = 'status' + (kind ? ' ' + kind : '');
+function drawRadar(subjects) {
+  if (!radarEl || !radarEl.getContext) return;
+  const ctx = radarEl.getContext('2d');
+  const w = radarEl.width;
+  const h = radarEl.height;
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2;
+  const cy = h / 2 + 4;
+  const R = Math.min(w, h) * 0.34;
+  const axes = subjects && subjects.length ? subjects.slice(0, 12) : [];
+  const n = Math.max(axes.length, 3);
+  const maxV = 100;
+  const distort = (moodFx && moodFx.getRadarDistort) ? moodFx.getRadarDistort() : { jitter: 0, phase: 0, glitchNames: false };
+  const jitter = canDistort() ? (distort.jitter || 0) : 0;
+  const phase = distort.phase || 0;
+
+  function axisAngle(i) {
+    let ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    if (jitter > 0) {
+      ang += Math.sin(phase * 1.7 + i * 1.3) * jitter * 0.55
+        + Math.cos(phase * 0.9 + i * 0.7) * jitter * 0.25;
+    }
+    return ang;
+  }
+
+  ctx.strokeStyle = '#2a333d';
+  ctx.fillStyle = 'rgba(111,168,220,0.08)';
+  for (let ring = 1; ring <= 4; ring++) {
+    const r = (R * ring) / 4;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const ang = axisAngle(i);
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const v = axes[i] ? axes[i].value : 0;
+    // Visual-only radius wobble — underlying subject value unchanged
+    let t = Math.max(0, Math.min(1, v / maxV));
+    if (jitter > 0) {
+      t = Math.max(0.02, Math.min(1, t * (1 + Math.sin(phase * 2.1 + i) * jitter * 0.35)));
+    }
+    const ang = axisAngle(i);
+    const x = cx + Math.cos(ang) * R * t;
+    const y = cy + Math.sin(ang) * R * t;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = jitter > 0.3 ? 'rgba(200,80,90,0.28)' : 'rgba(111,168,220,0.28)';
+  ctx.fill();
+  ctx.strokeStyle = jitter > 0.3 ? '#d07080' : '#6fa8dc';
+  ctx.stroke();
+
+  ctx.fillStyle = jitter > 0 ? '#c09090' : '#8b97a5';
+  ctx.font = '11px "IBM Plex Sans", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < n; i++) {
+    const ang = axisAngle(i);
+    const x = cx + Math.cos(ang) * (R + 16);
+    const y = cy + Math.sin(ang) * (R + 16);
+    let name = axes[i] ? axes[i].name : '';
+    if (distort.glitchNames && canDistort() && name) {
+      name = maybeGlitchText(name).text;
+    }
+    ctx.fillText(name, x, y);
+  }
 }
+
+let radarAnimRaf = 0;
+function ensureRadarAnim() {
+  if (radarAnimRaf) return;
+  const tick = () => {
+    radarAnimRaf = 0;
+    const distort = moodFx && moodFx.getRadarDistort && moodFx.getRadarDistort();
+    if (!canDistort() || !distort || !distort.jitter || !lastHud) return;
+    drawRadar(lastHud.subjects || []);
+    radarAnimRaf = requestAnimationFrame(tick);
+  };
+  radarAnimRaf = requestAnimationFrame(tick);
+}
+
+function renderDues(dues) {
+  if (!dueListEl) return;
+  dueListEl.innerHTML = '';
+  if (!dues || !dues.length) return;
+  for (let i = 0; i < dues.length; i++) {
+    const li = document.createElement('li');
+    const when = document.createElement('span');
+    when.className = 'when';
+    const label = document.createElement('span');
+    const whenText = maybeGlitchText(dues[i].when).text;
+    const labelText = maybeGlitchText(dues[i].label).text;
+    if (canDistort()) {
+      moodFx.bindGlyph(when, whenText, 'text');
+      moodFx.bindGlyph(label, labelText, 'text');
+    } else {
+      when.textContent = whenText;
+      label.textContent = labelText;
+    }
+    li.appendChild(when);
+    li.appendChild(label);
+    dueListEl.appendChild(li);
+  }
+}
+
+function renderStatusBar(snap) {
+  if (!snap || !statusBarEl) return;
+  lastHud = snap;
+  statusBarEl.hidden = false;
+  const date = (snap.year || '') + '年' + (snap.month || '') + '月' + (snap.day || '') + '日'
+    + (snap.weekday ? ' ' + snap.weekday : '')
+    + ' · ' + (snap.grade || '') + '年级第' + (snap.semester || '') + '学期';
+  const paintStatus = (el, value) => {
+    if (!el) return;
+    const cooked = maybeGlitchText(value);
+    if (canDistort()) {
+      moodFx.bindGlyph(el, cooked.text, 'text');
+    } else {
+      el.textContent = cooked.text;
+    }
+  };
+  // Update moodFx first so glyphsActive reflects the new ratio
+  if (moodFx) moodFx.update(snap.mood, snap.moodMax);
+  paintStatus(statusDateEl, date);
+  paintStatus(statusLiveEl, snap.live + '/' + snap.liveMax);
+  paintStatus(statusMoodEl, snap.mood + '/' + snap.moodMax);
+  meterLiveEl.style.width = pct(snap.live, snap.liveMax) + '%';
+  meterMoodEl.style.width = pct(snap.mood, snap.moodMax) + '%';
+  if (energyChipEl) energyChipEl.hidden = false;
+  if (statusEnergyEl) paintStatus(statusEnergyEl, String(snap.energy ?? '—'));
+  const gpa = typeof snap.gpa === 'number' ? snap.gpa.toFixed(2) : '0.00';
+  paintStatus(statusGpaEl, 'GPA ' + gpa);
+  paintStatus(statusIdEl, snap.nationality || '—');
+  paintStatus(statusMoneyEl, '金钱 ' + (snap.money ?? '—'));
+  drawRadar(snap.subjects || []);
+  renderDues(snap.dues || []);
+  if (canDistort()) ensureRadarAnim();
+}
+
+function paintCleanStatusFromHud(snap) {
+  if (!snap || !statusBarEl) return;
+  const date = (snap.year || '') + '年' + (snap.month || '') + '月' + (snap.day || '') + '日'
+    + (snap.weekday ? ' ' + snap.weekday : '')
+    + ' · ' + (snap.grade || '') + '年级第' + (snap.semester || '') + '学期';
+  const set = (el, v) => { if (el) el.textContent = v; };
+  set(statusDateEl, date);
+  set(statusLiveEl, snap.live + '/' + snap.liveMax);
+  set(statusMoodEl, snap.mood + '/' + snap.moodMax);
+  set(statusEnergyEl, String(snap.energy ?? '—'));
+  const gpa = typeof snap.gpa === 'number' ? snap.gpa.toFixed(2) : '0.00';
+  set(statusGpaEl, 'GPA ' + gpa);
+  set(statusIdEl, snap.nationality || '—');
+  set(statusMoneyEl, '金钱 ' + (snap.money ?? '—'));
+  meterLiveEl.style.width = pct(snap.live, snap.liveMax) + '%';
+  meterMoodEl.style.width = pct(Math.max(0, snap.mood), snap.moodMax) + '%';
+  drawRadar(snap.subjects || []);
+  // dues: rewrite clean labels
+  if (dueListEl && snap.dues) {
+    dueListEl.innerHTML = '';
+    for (let i = 0; i < snap.dues.length; i++) {
+      const li = document.createElement('li');
+      const when = document.createElement('span');
+      when.className = 'when';
+      when.textContent = snap.dues[i].when;
+      const label = document.createElement('span');
+      label.textContent = snap.dues[i].label;
+      li.appendChild(when);
+      li.appendChild(label);
+      dueListEl.appendChild(li);
+    }
+  }
+}
+
+io.status = (snap) => {
+  renderStatusBar(snap);
+};
+
+io.out = (text, kind = 'instant') => {
+  const line = String(text);
+  if (climaxHold || (moodFx && moodFx.isClimaxing())) {
+    climaxBuffer.push({ text: line, kind });
+    return outputChain;
+  }
+  outputChain = outputChain.then(async () => {
+    if (moodFx) await moodFx.awaitClimax();
+    if (climaxHold) {
+      climaxBuffer.push({ text: line, kind });
+      return;
+    }
+    return appendOutputLine(line, kind);
+  });
+  return outputChain;
+};
+
+io.clear = () => {
+  typeGeneration++;
+  outputChain = Promise.resolve();
+  currentTypedLine = null;
+  lastChoiceRequest = null;
+  lastChoiceOptions = null;
+  lastChoiceYN = false;
+  climaxHold = false;
+  climaxBuffer = [];
+  pendingReject = null;
+  suppressMoodGlitch = false;
+  gameFinished = false;
+  lastHud = null;
+  session.abortToResult = false;
+  session.uiPrintedResult = false;
+  if (eventEl) eventEl.innerHTML = '';
+  if (briefEl) briefEl.innerHTML = '';
+  eventBlock = [];
+  currentLines = [];
+  pendingLines = [];
+  if (statusBarEl) statusBarEl.hidden = true;
+  if (energyChipEl) energyChipEl.hidden = true;
+  if (radarAnimRaf) {
+    cancelAnimationFrame(radarAnimRaf);
+    radarAnimRaf = 0;
+  }
+  if (radarEl && radarEl.getContext) {
+    const ctx = radarEl.getContext('2d');
+    ctx.clearRect(0, 0, radarEl.width, radarEl.height);
+  }
+  if (dueListEl) dueListEl.innerHTML = '';
+  if (moodFx) moodFx.reset();
+  if (moodLab) moodLab.refresh();
+};
+
+io.onSave = ({ auto, ok, savedAt }) => {
+  if (ok) {
+    setStatus((auto ? '已自动备份到浏览器 ' : '已保存 ') + formatTime(savedAt), 'ok');
+  } else {
+    setStatus('自动备份失败（localStorage 不可用或空间不足）', 'warn');
+  }
+};
+
+eventEl.addEventListener('click', () => {
+  if (currentTypedLine) currentTypedLine.finish();
+  if (!answerEl.disabled) answerEl.focus();
+});
 
 function formatTime(iso) {
   try {
@@ -146,38 +534,6 @@ function saveFileTimestamp(iso) {
   return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
 }
 
-io.out = (text, kind = 'instant') => {
-  const line = String(text);
-  outputChain = outputChain.then(() => appendOutputLine(line, kind));
-  return outputChain;
-};
-io.clear = () => {
-  typeGeneration++;
-  outputChain = Promise.resolve();
-  currentTypedLine = null;
-  lastChoiceRequest = null;
-  lastChoiceOptions = null;
-  lastChoiceYN = false;
-  logEl.innerHTML = '';
-  currentLines = [];
-  pendingLines = [];
-};
-io.onSave = ({ auto, ok, savedAt }) => {
-  if (ok) {
-    setStatus((auto ? '已自动备份到浏览器 ' : '已保存 ') + formatTime(savedAt), 'ok');
-  } else {
-    setStatus('自动备份失败（localStorage 不可用或空间不足）', 'warn');
-  }
-};
-
-/* Original Swing behavior: clicking the text area immediately prints the
- * remainder of the currently typing line (the next line still types). */
-logEl.addEventListener('click', () => {
-  if (currentTypedLine) currentTypedLine.finish();
-  if (!answerEl.disabled) answerEl.focus();
-});
-
-/* ==================== option detection ==================== */
 function nonEmptyLines(lines) {
   return lines.map((l) => String(l).trim()).filter((l) => l !== '');
 }
@@ -193,7 +549,6 @@ function detectOptions(lines, request) {
   const clean = nonEmptyLines(lines);
   if (clean.length === 0) return [];
   let i = clean.length - 1;
-  /* allow up to 2 trailing non-option prompt lines (e.g. "专业序号：") */
   let skipped = 0;
   while (i >= 0 && !/^\d+\.\s*\S/.test(clean[i]) && skipped < 2) {
     i--;
@@ -224,8 +579,6 @@ function sameRequest(a, b) {
 }
 
 function inputRetry() {
-  /* The engine re-asks the same question after rejecting invalid input, but it
-   * does not re-print the options/prompt.  Detect that case. */
   return pendingLines.some((l) => /输入不能为空|输入无效|请输入 Y 或 N/.test(String(l)));
 }
 
@@ -269,17 +622,26 @@ function addChoiceButton(label, value, cssClass) {
 
 function renderChoices(request) {
   clearChoices();
+  if (moodFx && moodFx.isClimaxing()) {
+    answerEl.disabled = true;
+    answerEl.placeholder = '……';
+    return;
+  }
   const lastLine = lastNonEmpty(pendingLines);
   const isYN = (request.type === 'yn')
     || /Y\/N|y\/n|Y 或 N|y 或 n/.test(lastLine);
 
-  if (inputRetry() && renderLastChoices(request)) return;
+  if (inputRetry() && renderLastChoices(request)) {
+    if (moodFx) moodFx.afterRenderChoices(choicesEl);
+    return;
+  }
 
   if (isYN) {
     addChoiceButton('是 (Y)', 'Y', 'quick');
     addChoiceButton('否 (N)', 'N', 'quick');
     answerEl.placeholder = '可输入 Y / N，或其他内容（如 skip）';
     rememberChoices(request, [], true);
+    if (moodFx) moodFx.afterRenderChoices(choicesEl);
     return;
   }
 
@@ -294,6 +656,7 @@ function renderChoices(request) {
         ? `请输入 ${request.min}-${request.max} 之间的序号`
         : '请输入序号';
     }
+    if (moodFx) moodFx.afterRenderChoices(choicesEl);
     return;
   }
 
@@ -308,11 +671,13 @@ function renderChoices(request) {
   }
 }
 
-/* ==================== input plumbing ==================== */
 function submitAnswer(value) {
   if (!pendingResolve) return;
+  if (moodFx && moodFx.isClimaxing()) return;
+  if (value === '__hallucination__') return;
   const resolve = pendingResolve;
   pendingResolve = null;
+  pendingReject = null;
   currentRequest = null;
   mdebug.pending = null;
   const echo = String(value);
@@ -325,19 +690,34 @@ function submitAnswer(value) {
   resolve(echo);
 }
 
+function abortAskForResult() {
+  session.abortToResult = true;
+  if (!pendingReject && !pendingResolve) return;
+  const rej = pendingReject;
+  pendingResolve = null;
+  pendingReject = null;
+  currentRequest = null;
+  mdebug.pending = null;
+  clearChoices();
+  if (rej) rej(new ResultException());
+}
+
 io.ask = (request) => {
   askCount++;
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     pendingResolve = resolve;
-    /* Wait for the typewriter to finish the preceding output before showing
-     * the pending input (and its choice buttons). */
+    pendingReject = reject;
     outputChain.then(() => {
       if (pendingResolve !== resolve) return;
+      if (session.abortToResult) {
+        pendingResolve = null;
+        pendingReject = null;
+        reject(new ResultException());
+        return;
+      }
       if (autoAnswerOnce !== null) {
         const value = autoAnswerOnce;
         autoAnswerOnce = null;
-        /* Auto-answer is used by the "load from file" flow to pick Y at the
-         * 读档 prompt without requiring an extra click. */
         submitAnswer(value);
         return;
       }
@@ -352,9 +732,12 @@ io.ask = (request) => {
 };
 
 function sendFromInput() {
+  const raw = String(answerEl.value || '').trim();
+  if (moodLab && moodLab.tryCommand(raw)) {
+    answerEl.value = '';
+    return;
+  }
   if (!pendingResolve || answerEl.disabled) return;
-  /* Empty input is deliberately allowed: the game prints "输入不能为空，请重新输入。"
-   * exactly like the Java implementation. */
   submitAnswer(answerEl.value);
 }
 
@@ -366,7 +749,6 @@ answerEl.addEventListener('keydown', (ev) => {
   }
 });
 
-/* ==================== save to local JSON file ==================== */
 async function saveToFile() {
   let parsed;
   let pretty;
@@ -400,7 +782,6 @@ async function saveToFile() {
         setStatus('已取消保存', 'warn');
         return;
       }
-      /* any other failure: fall back to a normal download */
     }
   }
 
@@ -421,19 +802,25 @@ async function saveToFile() {
   }
 }
 
-/* ==================== load from local JSON file ==================== */
 function resetPendingInputUiForRestart() {
   pendingResolve = null;
+  pendingReject = null;
   currentRequest = null;
   pendingLines = [];
-  pendingLines.length = 0;
   mdebug.pending = null;
   answerEl.value = '';
   answerEl.disabled = true;
   clearChoices();
+  climaxHold = false;
+  climaxBuffer = [];
+  suppressMoodGlitch = false;
+  lastHud = null;
+  session.abortToResult = false;
+  session.uiPrintedResult = false;
+  if (moodFx) moodFx.reset();
 }
 
-async function runEngine(reason) {
+async function runEngine() {
   try {
     await engine.start();
     gameFinished = true;
@@ -451,15 +838,13 @@ async function applyLoadedSave(text, filename) {
     setStatus('读档失败（文件无效）：' + validation.error, 'warn');
     return;
   }
-  /* Queue the file content and soft-restart the engine session; the startup
-   * 读档 prompt is answered automatically with Y. */
   engine.queueFileLoad(text);
   autoAnswerOnce = 'Y';
   gameFinished = false;
   resetPendingInputUiForRestart();
   const s = validation.summary;
   setStatus('正在从文件读档：' + filename + '（' + s.date + '，' + s.playerName + '）…', 'ok');
-  await runEngine('file-load');
+  await runEngine();
 }
 
 async function handleFile(file) {
@@ -487,25 +872,19 @@ async function loadFromFile() {
         setStatus('已取消读档', 'warn');
         return;
       }
-      /* fall through to the file-input fallback */
     }
   }
   loadFileInput.click();
 }
 
-saveFileBtn.addEventListener('click', () => {
-  saveToFile();
-});
-loadFileBtn.addEventListener('click', () => {
-  loadFromFile();
-});
+saveFileBtn.addEventListener('click', () => { saveToFile(); });
+loadFileBtn.addEventListener('click', () => { loadFromFile(); });
 loadFileInput.addEventListener('change', async () => {
   const file = loadFileInput.files && loadFileInput.files[0];
   loadFileInput.value = '';
   await handleFile(file);
 });
 
-/* ==================== localStorage backup / reload ==================== */
 clearBtn.addEventListener('click', () => {
   if (window.confirm('确定要删除浏览器中的自动备份吗？（本地 JSON 存档文件不受影响）')) {
     engine.clearSave();
@@ -517,39 +896,132 @@ reloadBtn.addEventListener('click', () => {
   window.location.reload();
 });
 
-/* ==================== debug hook for automated browser tests ==================== */
+function applyLabMoodToUi(mood, moodMax) {
+  climaxHold = false;
+  climaxBuffer = [];
+  if (mood > 0) {
+    session.abortToResult = false;
+    session.uiPrintedResult = false;
+    suppressMoodGlitch = false;
+  }
+  if (lastHud) {
+    lastHud.mood = mood;
+    lastHud.moodMax = moodMax;
+    renderStatusBar(lastHud);
+  } else if (moodFx) {
+    moodFx.update(mood, moodMax);
+  }
+  rebuildTextsForMood();
+  if (moodLab) moodLab.refresh();
+}
+
+async function settleAfterClimax() {
+  const c = engine.main.character;
+  if (!c) {
+    answerEl.disabled = false;
+    return;
+  }
+  // Only settle when still at/below zero (lab may have raised mood mid-sequence)
+  if (c.getMood() > 0) {
+    suppressMoodGlitch = false;
+    answerEl.disabled = false;
+    answerEl.placeholder = '输入后回车，或点上方选项';
+    rebuildTextsForMood();
+    if (moodLab) moodLab.refresh();
+    return;
+  }
+  if (c.getMood() >= 0) c.setMood(-1);
+
+  // Settlement must be readable — wipe all negative FX and freeze until next run.
+  suppressMoodGlitch = true;
+  clearChoices();
+  if (radarAnimRaf) {
+    cancelAnimationFrame(radarAnimRaf);
+    radarAnimRaf = 0;
+  }
+  if (moodFx) moodFx.clearEffects();
+  if (lastHud) paintCleanStatusFromHud(lastHud);
+  rebuildTextsForMood();
+
+  const already = currentLines.some((l) => String(l).includes('你已触发结局判定'));
+  if (!already && !session.uiPrintedResult) {
+    session.uiPrintedResult = true;
+    archiveEventBlock();
+    await appendOutputLine(c.getName() + '，你已触发结局判定', 'instant');
+    await appendOutputLine('----------------------------------------------------------', 'instant');
+    await appendOutputLine(findresult(c), 'instant');
+  }
+
+  abortAskForResult();
+  answerEl.disabled = false;
+  answerEl.placeholder = '输入 Y 重新开始 / N 结束';
+  setStatus('已进入结局结算', 'ok');
+  if (moodLab) moodLab.refresh();
+}
+
 const mdebug = {
   pending: null,
   askCount: 0,
   lines: [],
   saveKey: SAVE_KEY,
   snapshot() {
-    try {
-      return engine.snapshotJSON();
-    } catch (e) {
-      return null;
-    }
+    try { return engine.snapshotJSON(); } catch (e) { return null; }
   },
   hasSave() {
-    try {
-      return engine.hasSave();
-    } catch (e) {
-      return false;
+    try { return engine.hasSave(); } catch (e) { return false; }
+  },
+  send(value) { submitAnswer(value); },
+  isFinished() { return gameFinished; },
+  isWaiting() { return pendingResolve !== null; },
+  hud() { return lastHud; },
+  moodFx() { return moodFx; },
+  lab() { if (moodLab) moodLab.show(); },
+  mood(value) {
+    if (!moodLab) return null;
+    if (typeof value === 'string' && value.endsWith('%')) {
+      moodLab.setMoodRatio(parseFloat(value) / 100);
+    } else {
+      moodLab.setMood(Number(value));
     }
+    return engine.main.character ? engine.main.character.getMood() : null;
   },
-  send(value) {
-    submitAnswer(value);
-  },
-  isFinished() {
-    return gameFinished;
-  },
-  isWaiting() {
-    return pendingResolve !== null;
+  moodRatio(r) {
+    if (moodLab) moodLab.setMoodRatio(r);
   },
 };
 window.__mg = mdebug;
 
-/* ==================== boot ==================== */
+moodFx = createMoodFx({
+  appEl,
+  fxRoot,
+  submitAnswer,
+  onClimaxStart() {
+    climaxHold = true;
+    clearChoices();
+    answerEl.disabled = true;
+    answerEl.placeholder = '……';
+    // mood==0 is not suicide in engine; nudge to <0 so settlement text matches
+    try {
+      const c = engine.main.character;
+      if (c && c.getMood() === 0) c.setMood(-1);
+    } catch (e) { /* ignore */ }
+  },
+  onClimaxDone() {
+    climaxHold = false;
+    const chain = flushClimaxBuffer();
+    Promise.resolve(chain)
+      .then(() => settleAfterClimax())
+      .catch((e) => console.error(e));
+  },
+});
+
+moodLab = createMoodLab({
+  getCharacter: () => engine.main.character || null,
+  getMoodFx: () => moodFx,
+  onMoodChanged: applyLabMoodToUi,
+  setStatus,
+});
+
 async function boot() {
   if (engine.hasSave()) {
     try {
@@ -561,7 +1033,7 @@ async function boot() {
   } else {
     setStatus('尚无存档。每天结束时会自动备份到浏览器；“保存到文件”可保存为本地 JSON。');
   }
-  await runEngine('boot');
+  await runEngine();
 }
 
 boot();

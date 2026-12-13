@@ -17,6 +17,8 @@ export const io = {
   ask: null,
   clear: null,
   onSave: null,
+  /** Optional structured HUD push: io.status(snapshot). */
+  status: null,
   storage: {
     loadSave() {
       return null;
@@ -27,6 +29,16 @@ export const io = {
     clearSave() {},
   },
 };
+
+export function emitStatus(snapshot) {
+  if (io.status) {
+    try {
+      io.status(snapshot);
+    } catch (e) {
+      /* host optional */
+    }
+  }
+}
 
 export function emitLine(text, kind = 'instant') {
   if (io.out) io.out(String(text), kind);
@@ -59,4 +71,27 @@ export function clearSaveJson() {
   } catch (e) {
     /* ignore */
   }
+}
+
+/* GameIO：系统逻辑走这里，而不是直接调用 main.print / main.input。 */
+let inputPort = null;
+
+export function setInput(port) {
+  inputPort = port;
+}
+
+export function getInput() {
+  return inputPort;
+}
+
+export function print(text) {
+  emitLine(text, 'typed');
+}
+
+export function printline() {
+  emitLine('----------------------------------------------------------', 'instant');
+}
+
+export function printoptions(options) {
+  for (let i = 0; i < options.length; i++) emitLine(options[i], 'instant');
 }

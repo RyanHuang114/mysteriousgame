@@ -1,14 +1,25 @@
-/* gameinput.java ported 1:1 (input validation, Y/N normalisation, skip command). */
+/* gameinput.java ported 1:1 (input validation, Y/N normalisation, skip command).
+ * SkipException 只携带 targetDate。main.game 再调用 skipsetdate。
+ */
 
-import { main } from './main.js';
-import * as mainline from './mainline.js';
-import { askInput } from './io.js';
+import { session } from './session.js';
+import { askInput, print } from './io.js';
+import { adddays, dateyear, datemonth, dateday, weekday, weekdayname } from './calendarMath.js';
 import { parseIntStrict } from './util.js';
 
 export class SkipException extends Error {
-  constructor() {
+  constructor(targetDate = 0) {
     super('skip');
     this.name = 'SkipException';
+    this.targetDate = targetDate;
+  }
+}
+
+/** Thrown when UI climax finishes and the run should jump to ending settlement. */
+export class ResultException extends Error {
+  constructor() {
+    super('result');
+    this.name = 'ResultException';
   }
 }
 
@@ -19,18 +30,23 @@ export class GameInput {
     this.handlingSkip = false;
   }
 
+  assertNotAborting() {
+    if (session.abortToResult) throw new ResultException();
+  }
+
   async readRawLine() {
+    this.assertNotAborting();
     const line = await askInput({ type: 'text' });
+    this.assertNotAborting();
     return line === undefined || line === null ? '' : String(line);
   }
 
   async skipCommand() {
-    const target = await this.nextSkipTarget(main.year, main.month, main.day);
+    const target = await this.nextSkipTarget(session.year, session.month, session.day);
     if (target !== 0) {
-      mainline.skipsetdate(mainline.dateyear(target), mainline.datemonth(target), mainline.dateday(target));
-      throw new SkipException();
+      throw new SkipException(target);
     }
-    main.print('请继续输入刚才的内容。');
+    print('请继续输入刚才的内容。');
   }
 
   async nextLine() {
@@ -41,7 +57,7 @@ export class GameInput {
         continue;
       }
       if (line.trim().length === 0) {
-        main.print('输入不能为空，请重新输入。');
+        print('输入不能为空，请重新输入。');
         continue;
       }
       const t = line.trim();
@@ -53,7 +69,9 @@ export class GameInput {
 
   async nextInt() {
     while (true) {
+      this.assertNotAborting();
       const line = await askInput({ type: 'number' });
+      this.assertNotAborting();
       const raw = line === undefined || line === null ? '' : String(line);
       if (this.enabled && !this.handlingSkip && raw.trim() === 'skip') {
         await this.skipCommand();
@@ -61,14 +79,16 @@ export class GameInput {
       }
       const v = parseIntStrict(raw.trim());
       if (v !== null) return v;
-      main.print('输入无效，请输入数字。');
+      print('输入无效，请输入数字。');
     }
   }
 
   /* Java's nextInt(min,max): read an int (with its own validation), then range check. */
   async nextIntRange(min, max) {
     while (true) {
+      this.assertNotAborting();
       const line = await askInput({ type: 'number', min, max });
+      this.assertNotAborting();
       const raw = line === undefined || line === null ? '' : String(line);
       if (this.enabled && !this.handlingSkip && raw.trim() === 'skip') {
         await this.skipCommand();
@@ -76,11 +96,11 @@ export class GameInput {
       }
       const v = parseIntStrict(raw.trim());
       if (v === null) {
-        main.print('输入无效，请输入数字。');
+        print('输入无效，请输入数字。');
         continue;
       }
       if (v >= min && v <= max) return v;
-      main.print('输入无效，请输入 ' + min + ' 到 ' + max + ' 之间的数字。');
+      print('输入无效，请输入 ' + min + ' 到 ' + max + ' 之间的数字。');
     }
   }
 
@@ -90,42 +110,42 @@ export class GameInput {
     try {
       let days = -1;
       while (days < 0) {
-        main.print('要跳过多少天？（输入0取消）');
+        print('要跳过多少天？（输入0取消）');
         const s = (await this.readRawLine()).trim();
         const parsed = parseIntStrict(s);
         if (parsed === null) {
-          main.print('请输入整数天数。');
+          print('请输入整数天数。');
           continue;
         }
         days = parsed;
         if (days < 0) {
-          main.print('天数不能为负数。');
+          print('天数不能为负数。');
           continue;
         }
       }
       if (days === 0) {
-        main.print('已取消跳过。');
+        print('已取消跳过。');
         return 0;
       }
-      let target = mainline.adddays(basey, basem, based, days);
+      let target = adddays(basey, basem, based, days);
       if (target > 20280601) target = 20280601;
-      const ty = mainline.dateyear(target);
-      const tm = mainline.datemonth(target);
-      const td = mainline.dateday(target);
+      const ty = dateyear(target);
+      const tm = datemonth(target);
+      const td = dateday(target);
       const academicstart = tm >= 9 ? ty : ty - 1;
       const g = 10 + (academicstart - 2025);
       const sem = tm >= 9 || tm === 1 || (tm === 2 && td < 15) ? 1 : 2;
-      main.print('将跳到 ' + ty + '年' + tm + '月' + td + '日 ' + mainline.weekdayname(mainline.weekday(ty, tm, td))
+      print('将跳到 ' + ty + '年' + tm + '月' + td + '日 ' + weekdayname(weekday(ty, tm, td))
         + '，' + g + '年级第' + sem + '学期。');
-      main.print('跳过期间的事件不会结算，确认跳过？(Y/N)');
+      print('跳过期间的事件不会结算，确认跳过？(Y/N)');
       while (true) {
         const c = (await this.readRawLine()).trim();
         if (c.toLowerCase() === 'y') return target;
         if (c.toLowerCase() === 'n') {
-          main.print('已取消跳过。');
+          print('已取消跳过。');
           return 0;
         }
-        main.print('请输入 Y 或 N。');
+        print('请输入 Y 或 N。');
       }
     } finally {
       this.handlingSkip = false;

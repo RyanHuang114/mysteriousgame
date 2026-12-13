@@ -6,36 +6,88 @@
   <meta name="description" content="Mysterious Game — 网页版（纯 JavaScript，无 JVM）">
   <title>Mysterious Game</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/ui/moodFx.css">
+  <link rel="stylesheet" href="js/ui/moodLab.css">
 </head>
 <body>
-  <div id="app">
+  <div id="app" data-mood="ok" data-fx="ok">
+    <div id="fxRoot" aria-hidden="true">
+      <div id="moodOverlay" class="fx-layer"></div>
+      <div id="fxMosaic" class="fx-layer"></div>
+      <div id="fxInvert" class="fx-layer"></div>
+      <div id="fxTearHost" class="fx-layer"></div>
+      <canvas id="scarCanvas" class="fx-layer"></canvas>
+      <div id="fxFloatHost" class="fx-layer"></div>
+      <div id="fxPopupHost" class="fx-layer"></div>
+      <div id="fxClimax" class="fx-layer"></div>
+    </div>
+
     <header id="topbar">
       <div class="brand">
         <h1>Mysterious Game</h1>
       </div>
       <div class="toolbar">
-        <button id="saveFileBtn" type="button" title="把当前完整游戏状态保存为本地 JSON 存档文件">保存到文件</button>
-        <button id="loadFileBtn" type="button" class="secondary" title="从本地 JSON 存档文件恢复完整游戏状态">从文件读档</button>
-        <button id="clearBtn" type="button" class="secondary" title="删除浏览器 localStorage 中的自动备份">清除浏览器备份</button>
-        <button id="reloadBtn" type="button" class="secondary" title="刷新页面">刷新页面</button>
+        <button id="saveFileBtn" type="button" title="保存为本地 JSON">保存</button>
+        <button id="loadFileBtn" type="button" class="secondary" title="从本地 JSON 读档">读档</button>
+        <button id="clearBtn" type="button" class="secondary" title="清除浏览器自动备份">清备份</button>
+        <button id="reloadBtn" type="button" class="secondary" title="刷新页面">刷新</button>
         <span id="saveStatus" class="status" role="status"></span>
       </div>
+      <div id="energyChip" title="当前精力" hidden>精力 <strong id="statusEnergy">—</strong></div>
     </header>
 
-    <main id="log" aria-live="polite" aria-label="游戏文本"></main>
+    <aside id="statusbar" aria-label="角色状态" hidden>
+      <div class="status-date" id="statusDate">—</div>
+      <div class="status-meters">
+        <div class="meter" title="生命">
+          <span class="meter-label">生命</span>
+          <div class="meter-track"><div class="meter-fill live" id="meterLive"></div></div>
+          <span class="meter-val" id="statusLive">—</span>
+        </div>
+        <div class="meter" title="心情">
+          <span class="meter-label">心情</span>
+          <div class="meter-track"><div class="meter-fill mood" id="meterMood"></div></div>
+          <span class="meter-val" id="statusMood">—</span>
+        </div>
+      </div>
+      <div class="status-meta">
+        <span id="statusGpa">GPA —</span>
+        <span id="statusId">—</span>
+        <span id="statusMoney">金钱 —</span>
+      </div>
+    </aside>
 
-    <section id="choices" aria-label="选项"></section>
+    <div id="stage">
+      <section id="eventboard" aria-label="当前事件">
+        <div class="panel-heading">当前事件</div>
+        <main id="event" aria-live="polite"></main>
+      </section>
+
+      <aside id="side">
+        <section id="radarpanel" aria-label="学科雷达与截止日期">
+          <div class="panel-heading">学科 / Due</div>
+          <canvas id="radar" width="240" height="200"></canvas>
+          <ul id="duelist"></ul>
+        </section>
+        <section id="briefboard" aria-label="简短记录">
+          <div class="panel-heading">记录</div>
+          <div id="brief"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section id="choicepanel" aria-label="选项">
+      <div id="choices"></div>
+    </section>
 
     <section id="inputrow">
       <label for="answer" class="sr-only">输入</label>
-      <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入内容后按回车">
+      <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入后回车，或点上方选项">
       <button id="sendBtn" type="button">发送</button>
     </section>
     <input id="loadFileInput" type="file" accept=".json,application/json" hidden>
 
-    <footer id="footer">
-      存档可保存为本地 JSON 文件（推荐）；浏览器 localStorage 仅作为每日自动备份。此页面不包含任何 JVM / Java 代码。
-    </footer>
+    <footer id="footer">心情过低时界面会失真 · 存档请用本地 JSON</footer>
   </div>
   <script type="module" src="js/ui/app.js"></script>
 </body>

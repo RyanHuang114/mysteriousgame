@@ -1,0 +1,119 @@
+/* Hidden mood QA lab — unlocked via ::lab / ?lab=1 / Ctrl+Alt+M */
+
+#moodLab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 80;
+  width: min(320px, calc(100vw - 24px));
+  padding: 12px 14px 14px;
+  background: rgba(18, 12, 14, 0.94);
+  border: 1px solid #5a3038;
+  color: #e4d0d0;
+  font-family: "Cascadia Mono", "Consolas", "IBM Plex Sans", monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  display: none;
+}
+
+#moodLab.open {
+  display: block;
+}
+
+#moodLab .lab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #3a2428;
+}
+
+#moodLab .lab-title {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c08088;
+  font-size: 11px;
+}
+
+#moodLab .lab-close {
+  background: transparent;
+  border: 1px solid #5a3038;
+  color: #c0a0a0;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+#moodLab .lab-readout {
+  margin-bottom: 10px;
+  color: #d8b8b8;
+  font-variant-numeric: tabular-nums;
+}
+
+#moodLab .lab-readout strong {
+  color: #f0c8c8;
+  font-weight: 600;
+}
+
+#moodLab .lab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#moodLab .lab-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  color: #a88888;
+}
+
+#moodLab input[type="number"] {
+  flex: 1;
+  min-width: 0;
+  background: #241618;
+  border: 1px solid #4a3034;
+  color: #f0e0e0;
+  padding: 6px 8px;
+  font: inherit;
+  border-radius: 2px;
+}
+
+#moodLab button.lab-btn {
+  background: #2a181c;
+  border: 1px solid #5a383c;
+  color: #e8d0d0;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+#moodLab button.lab-btn:hover {
+  background: #3a2024;
+  border-color: #8a5058;
+}
+
+#moodLab button.lab-btn.active {
+  border-color: #c06070;
+  color: #fff0f0;
+}
+
+#moodLab .lab-hint {
+  margin-top: 8px;
+  color: #7a5858;
+  font-size: 10px;
+}
+
+#moodLab .lab-err {
+  color: #e08070;
+  margin-bottom: 8px;
+  min-height: 1.2em;
+}
