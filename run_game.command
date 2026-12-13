@@ -29,7 +29,11 @@ if [ -n "$REMOTE_VERSION" ] && [ "$REMOTE_VERSION" != "$LOCAL_VERSION" ]; then
                     mkdir -p "$BACKUP_DIR/mysteriousgame"
                     cp -R mysteriousgame/. "$BACKUP_DIR/mysteriousgame/" 2>/dev/null
                 fi
-                for f in version.txt start.txt 框架.txt run_game.command run_game.bat; do
+                if [ -d data ]; then
+                    mkdir -p "$BACKUP_DIR/data"
+                    cp -R data/. "$BACKUP_DIR/data/" 2>/dev/null
+                fi
+                for f in version.txt start.txt 框架.txt run_game.command run_game.bat MODULARIZATION.md; do
                     [ -f "$f" ] && cp -f "$f" "$BACKUP_DIR" 2>/dev/null
                 done
                 cp -f "$NEW_SRC"/*.java . 2>/dev/null
@@ -37,7 +41,11 @@ if [ -n "$REMOTE_VERSION" ] && [ "$REMOTE_VERSION" != "$LOCAL_VERSION" ]; then
                     mkdir -p mysteriousgame
                     cp -R "$NEW_SRC/mysteriousgame/." mysteriousgame/ 2>/dev/null
                 fi
-                for f in version.txt start.txt 框架.txt run_game.command run_game.bat; do
+                if [ -d "$NEW_SRC/data" ]; then
+                    mkdir -p data
+                    cp -R "$NEW_SRC/data/." data/ 2>/dev/null
+                fi
+                for f in version.txt start.txt 框架.txt run_game.command run_game.bat MODULARIZATION.md; do
                     [ -f "$NEW_SRC/$f" ] && cp -f "$NEW_SRC/$f" . 2>/dev/null
                 done
                 echo "源码已更新，旧文件备份在 $BACKUP_DIR"
@@ -64,7 +72,7 @@ NEED_BUILD=0
 if [ ! -f build/mysteriousgame/main.class ]; then
     NEED_BUILD=1
 else
-    for f in *.java mysteriousgame/*/*.java; do
+    for f in *.java mysteriousgame/*/*.java mysteriousgame/*/*/*.java; do
         [ -f "$f" ] || continue
         if [ "$f" -nt build/mysteriousgame/main.class ]; then
             NEED_BUILD=1

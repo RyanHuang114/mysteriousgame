@@ -14,11 +14,16 @@ web/
 ├── index.html                 # 页面骨架（全部使用相对路径，适配 GitHub Pages 子路径）
 ├── .nojekyll                  # 关闭 GitHub Pages 的 Jekyll 处理
 ├── css/style.css              # 样式
+├── data/                      # 学校、专业、竞赛、科研主题 JSON（与仓库根 data/ 内容相同，供只部署 web/ 的 GitHub Pages 使用）
 ├── js/
 │   ├── engine/                # 纯游戏逻辑层：不依赖 DOM / 浏览器 API
 │   │   ├── main.js            # 启动流程、主循环、选课、输出门面（main.java 移植）
-│   │   ├── mainline.js        # 主线系统：课程/考试/竞赛/标化/申请/GPA（mainline.java 移植）
-│   │   ├── research.js        # 科研系统（research.java 移植）
+│   │   ├── session.js         # 时钟、事件列表、读档标记、当前玩家（GameSession）
+│   │   ├── calendarMath.js    # 纯日期计算（2 月固定 28 天，2025-09-01 为星期一）
+│   │   ├── mainline.js        # 主线门面，转发到 systems/
+│   │   ├── research.js        # 科研门面，转发到 systems/
+│   │   ├── systems/           # 校历、学业、标化、竞赛、申请、科研（对应 Java mysteriousgame/systems）
+│   │   ├── domain/            # player 子域视图；不写入 v3 存档
 │   │   ├── specialevent.js    # 特殊事件（specialevent.java 移植）
 │   │   ├── cheatevent.js      # 作弊系统（cheatevent.java 移植）
 │   │   ├── achievements.js    # 成就系统（achievements.java 移植）
@@ -70,7 +75,7 @@ node serve-web.js
 权限要求已在 workflow 中配置：`contents: read`、`pages: write`、`id-token: write`；触发条件为
 `push: branches: [main]` 与 `workflow_dispatch`。
 
-`web/` 内所有资源均为相对路径，`web/.nojekyll` 已包含。
+`web/` 内所有资源均为相对路径，`web/.nojekyll` 已包含。学校、专业、竞赛和科研主题的源文件在仓库根目录 `data/`，`web/data/` 是同一份副本，Pages 只上传 `web/` 时仍然能读到。改这些 JSON 时两处一起改。引擎会先按运行环境找其中一份，找不到或解析失败就用代码里的默认数据。
 
 ---
 
@@ -163,7 +168,8 @@ node serve-web.js
 
 ```powershell
 cd web
-node test/import-smoke.mjs       # 模块加载 + 每日精力公式检查
+npm test                         # 引擎冒烟 + 存档往返
+node test/import-smoke.mjs       # 模块加载、精力公式、日历、skip 不改时钟、目录 JSON
 node test/autoplay-smoke.mjs     # 规则玩家自动游玩（冒烟）
 node test/save-load-test.mjs     # 两进程模拟“存档 → 关闭重开 → 读档”，逐字段比对完整状态
 ```

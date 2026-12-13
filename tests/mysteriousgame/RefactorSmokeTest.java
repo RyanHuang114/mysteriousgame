@@ -1,4 +1,6 @@
 package mysteriousgame;
+import mysteriousgame.core.GameSession;
+import mysteriousgame.core.CalendarMath;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -121,21 +123,26 @@ public class RefactorSmokeTest {
         ConsoleUI range = new ConsoleUI(new Scanner("0\n99\n5\n"), out);
         check(range.nextInt(1, 10) == 5, "ConsoleUI 越界数字后重试");
 
-        main.year = 2026;
-        main.month = 9;
-        main.day = 1;
-        main.grade = 10;
-        main.semester = 1;
+        GameSession.year = 2026;
+        GameSession.month = 9;
+        GameSession.day = 1;
+        GameSession.grade = 10;
+        GameSession.semester = 1;
         ConsoleUI skip = new ConsoleUI(new Scanner("skip\n10\nY\n"), new PrintStream(new ByteArrayOutputStream()));
         skip.setSkipEnabled(true);
-        boolean threw = false;
+        GameUI.SkipException skipped = null;
         try {
             skip.nextLine();
         } catch (GameUI.SkipException e) {
-            threw = true;
+            skipped = e;
         }
-        check(threw, "ConsoleUI skip 确认后抛出 SkipException");
-        check(main.year == 2026 && main.month == 9 && main.day == 11, "ConsoleUI skip 10 天后日期正确");
+        check(skipped != null, "ConsoleUI skip 确认后抛出 SkipException");
+        check(skipped != null && skipped.targetDate == 20260911, "SkipException 携带 10 天后的目标日期");
+        check(GameSession.year == 2026 && GameSession.month == 9 && GameSession.day == 1, "UI 确认 skip 时不调用 skipsetdate");
+        if (skipped != null && skipped.targetDate != 0) {
+            mainline.skipsetdate(CalendarMath.dateyear(skipped.targetDate), CalendarMath.datemonth(skipped.targetDate), CalendarMath.dateday(skipped.targetDate));
+        }
+        check(GameSession.year == 2026 && GameSession.month == 9 && GameSession.day == 11, "编排层 skipsetdate 后日期正确");
         skip.setSkipEnabled(false);
     }
 
@@ -161,19 +168,19 @@ public class RefactorSmokeTest {
         try {
             player p = new player("ManualSaver");
             p.setMoney(123);
-            main.year = 2027;
-            main.month = 11;
-            main.day = 20;
-            main.grade = 11;
-            main.semester = 1;
-            main.dailyeventlist = new ArrayList<String>();
-            main.dailyeventlist.add("上课");
-            main.futureeventlist = new ArrayList<String>();
-            main.futureeventlist.add("SAT(stupid american test)");
-            main.futureeventtime = new ArrayList<Integer>();
-            main.futureeventtime.add(20271201);
-            main.startskipdate = 20250915;
-            main.currentplayer = p;
+            GameSession.year = 2027;
+            GameSession.month = 11;
+            GameSession.day = 20;
+            GameSession.grade = 11;
+            GameSession.semester = 1;
+            GameSession.dailyeventlist = new ArrayList<String>();
+            GameSession.dailyeventlist.add("上课");
+            GameSession.futureeventlist = new ArrayList<String>();
+            GameSession.futureeventlist.add("SAT(stupid american test)");
+            GameSession.futureeventtime = new ArrayList<Integer>();
+            GameSession.futureeventtime.add(20271201);
+            GameSession.startskipdate = 20250915;
+            GameSession.currentplayer = p;
 
             ScriptedUI ui = new ScriptedUI();
             main.installUI(ui);
@@ -202,48 +209,48 @@ public class RefactorSmokeTest {
             p.setMood(80);
             p.addsubject("AP Chemistry");
             p.getResearchlist().add("测试科研");
-            main.year = 2028;
-            main.month = 2;
-            main.day = 15;
-            main.grade = 12;
-            main.semester = 2;
-            main.loadedgame = false;
-            main.dailyeventlist = new ArrayList<String>();
-            main.dailyeventlist.add("上课");
-            main.dailyeventlist.add("体育课");
-            main.futureeventlist = new ArrayList<String>();
-            main.futureeventlist.add("AP报名");
-            main.futureeventtime = new ArrayList<Integer>();
-            main.futureeventtime.add(20261201);
-            main.startskipdate = 20260101;
+            GameSession.year = 2028;
+            GameSession.month = 2;
+            GameSession.day = 15;
+            GameSession.grade = 12;
+            GameSession.semester = 2;
+            GameSession.loadedgame = false;
+            GameSession.dailyeventlist = new ArrayList<String>();
+            GameSession.dailyeventlist.add("上课");
+            GameSession.dailyeventlist.add("体育课");
+            GameSession.futureeventlist = new ArrayList<String>();
+            GameSession.futureeventlist.add("AP报名");
+            GameSession.futureeventtime = new ArrayList<Integer>();
+            GameSession.futureeventtime.add(20261201);
+            GameSession.startskipdate = 20260101;
 
             check(savegame.save(p), "完整状态保存成功");
 
-            main.year = 2000;
-            main.month = 1;
-            main.day = 1;
-            main.grade = 10;
-            main.semester = 1;
-            main.loadedgame = false;
-            main.dailyeventlist = new ArrayList<String>();
-            main.futureeventlist = new ArrayList<String>();
-            main.futureeventtime = new ArrayList<Integer>();
-            main.startskipdate = 0;
+            GameSession.year = 2000;
+            GameSession.month = 1;
+            GameSession.day = 1;
+            GameSession.grade = 10;
+            GameSession.semester = 1;
+            GameSession.loadedgame = false;
+            GameSession.dailyeventlist = new ArrayList<String>();
+            GameSession.futureeventlist = new ArrayList<String>();
+            GameSession.futureeventtime = new ArrayList<Integer>();
+            GameSession.startskipdate = 0;
 
             player loaded = savegame.load();
             check(loaded != null, "完整状态读档返回玩家");
             check(loaded != null && loaded.getName().equals("Complete") && loaded.getMoney() == 456,
                     "完整状态读档保留玩家数值");
-            check(main.year == 2028 && main.month == 2 && main.day == 15
-                    && main.grade == 12 && main.semester == 2, "完整状态读档保留时钟");
-            check(main.dailyeventlist.size() == 2 && main.dailyeventlist.get(1).equals("体育课"),
+            check(GameSession.year == 2028 && GameSession.month == 2 && GameSession.day == 15
+                    && GameSession.grade == 12 && GameSession.semester == 2, "完整状态读档保留时钟");
+            check(GameSession.dailyeventlist.size() == 2 && GameSession.dailyeventlist.get(1).equals("体育课"),
                     "完整状态读档保留 dailyeventlist");
-            check(main.futureeventlist.size() == 1 && main.futureeventlist.get(0).equals("AP报名"),
+            check(GameSession.futureeventlist.size() == 1 && GameSession.futureeventlist.get(0).equals("AP报名"),
                     "完整状态读档保留 futureeventlist");
-            check(main.futureeventtime.size() == 1 && main.futureeventtime.get(0).intValue() == 20261201,
+            check(GameSession.futureeventtime.size() == 1 && GameSession.futureeventtime.get(0).intValue() == 20261201,
                     "完整状态读档保留 futureeventtime");
-            check(main.startskipdate == 20260101, "完整状态读档保留 startskipdate");
-            check(main.loadedgame, "读档后 loadedgame=true（主循环保留存档日期）");
+            check(GameSession.startskipdate == 20260101, "完整状态读档保留 startskipdate");
+            check(GameSession.loadedgame, "读档后 loadedgame=true（主循环保留存档日期）");
         } finally {
             savegame.setStorage(null);
         }
@@ -257,25 +264,25 @@ public class RefactorSmokeTest {
         try {
             player p = new player("FileBackend");
             p.setMoney(777);
-            main.year = 2026;
-            main.month = 5;
-            main.day = 1;
-            main.grade = 11;
-            main.semester = 2;
-            main.dailyeventlist = new ArrayList<String>();
-            main.dailyeventlist.add("上课");
+            GameSession.year = 2026;
+            GameSession.month = 5;
+            GameSession.day = 1;
+            GameSession.grade = 11;
+            GameSession.semester = 2;
+            GameSession.dailyeventlist = new ArrayList<String>();
+            GameSession.dailyeventlist.add("上课");
             check(savegame.save(p), "FileGameStorage 保存成功");
             check(file.exists(), "FileGameStorage 写出 save.json");
             String text = backend.read();
             check(text != null && text.contains("\"version\": 3"), "文件存档是 version=3 JSON");
-            main.year = 2000;
-            main.grade = 10;
-            main.dailyeventlist = new ArrayList<String>();
+            GameSession.year = 2000;
+            GameSession.grade = 10;
+            GameSession.dailyeventlist = new ArrayList<String>();
             player loaded = savegame.load();
             check(loaded != null && loaded.getName().equals("FileBackend") && loaded.getMoney() == 777,
                     "FileGameStorage 读档保留玩家");
-            check(main.year == 2026 && main.day == 1 && main.grade == 11, "FileGameStorage 读档保留时钟");
-            check(main.dailyeventlist.size() == 1, "FileGameStorage 读档保留事件列表");
+            check(GameSession.year == 2026 && GameSession.day == 1 && GameSession.grade == 11, "FileGameStorage 读档保留时钟");
+            check(GameSession.dailyeventlist.size() == 1, "FileGameStorage 读档保留事件列表");
         } finally {
             savegame.setStorage(null);
         }
@@ -288,15 +295,15 @@ public class RefactorSmokeTest {
                 + " \"grade\": 12, \"semester\": 1, \"player\": {\"name\": \"OldJson\"}}";
         savegame.setStorage(memory);
         try {
-            main.loadedgame = false;
-            main.startskipdate = 123;
-            main.dailyeventlist = new ArrayList<String>();
+            GameSession.loadedgame = false;
+            GameSession.startskipdate = 123;
+            GameSession.dailyeventlist = new ArrayList<String>();
             player p = savegame.load();
             check(p != null && p.getName().equals("OldJson"), "version=2 旧档可以读取 player");
-            check(main.year == 2027 && main.month == 10 && main.day == 5
-                    && main.grade == 12 && main.semester == 1, "version=2 旧档可以读取时钟");
-            check(main.loadedgame, "version=2 读档后 loadedgame=true");
-            check(main.startskipdate == 123, "version=2 没有的字段保持调用前的值");
+            check(GameSession.year == 2027 && GameSession.month == 10 && GameSession.day == 5
+                    && GameSession.grade == 12 && GameSession.semester == 1, "version=2 旧档可以读取时钟");
+            check(GameSession.loadedgame, "version=2 读档后 loadedgame=true");
+            check(GameSession.startskipdate == 123, "version=2 没有的字段保持调用前的值");
         } finally {
             savegame.setStorage(null);
         }

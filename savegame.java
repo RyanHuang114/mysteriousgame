@@ -1,4 +1,5 @@
 package mysteriousgame;
+import mysteriousgame.core.GameSession;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,7 +24,7 @@ import mysteriousgame.core.LegacySaveData;
  *   <li>1：旧版 save.dat（Java 序列化），读取逻辑保留在文件后端里。</li>
  * </ul>
  *
- * <p>读档成功后会设置 {@code main.loadedgame=true}（主循环据此保留存档日期），
+ * <p>读档成功后会设置 {@code GameSession.loadedgame=true}（主循环据此保留存档日期），
  * 因此存档文件里的 loadedgame 值只用于记录/诊断，不直接还原。</p>
  *
  * <p>注意：读档后主循环从存档日期重新开始当天的完整流程（与旧版每日存档的语义一致）。
@@ -67,16 +68,16 @@ public class savegame {
         try {
             LinkedHashMap<String, Object> root = new LinkedHashMap<String, Object>();
             root.put("version", VERSION);
-            root.put("year", main.year);
-            root.put("month", main.month);
-            root.put("day", main.day);
-            root.put("grade", main.grade);
-            root.put("semester", main.semester);
-            root.put("loadedgame", main.loadedgame);
-            root.put("startskipdate", main.startskipdate);
-            root.put("dailyeventlist", copystrings(main.dailyeventlist));
-            root.put("futureeventlist", copystrings(main.futureeventlist));
-            root.put("futureeventtime", copyints(main.futureeventtime));
+            root.put("year", GameSession.year);
+            root.put("month", GameSession.month);
+            root.put("day", GameSession.day);
+            root.put("grade", GameSession.grade);
+            root.put("semester", GameSession.semester);
+            root.put("loadedgame", GameSession.loadedgame);
+            root.put("startskipdate", GameSession.startskipdate);
+            root.put("dailyeventlist", copystrings(GameSession.dailyeventlist));
+            root.put("futureeventlist", copystrings(GameSession.futureeventlist));
+            root.put("futureeventtime", copyints(GameSession.futureeventtime));
             root.put("player", p);
             String json = savejson.toJson(root);
             getStorage().write(json);
@@ -131,31 +132,31 @@ public class savegame {
         Object pj = root.get("player");
         player p = (player) savejson.fromJson(pj, player.class);
         normalize(p);
-        main.loadedgame = true;
+        GameSession.loadedgame = true;
         return p;
     }
 
     /** 版本3：完整状态。 */
     private static void applyfull(Map<?, ?> root) {
-        main.year = intvalue(root, "year");
-        main.month = intvalue(root, "month");
-        main.day = intvalue(root, "day");
-        main.grade = intvalue(root, "grade");
-        main.semester = intvalue(root, "semester");
-        main.loadedgame = boolvalue(root.get("loadedgame"), false);
-        main.startskipdate = intvalue(root, "startskipdate", 0);
-        main.dailyeventlist = stringlist(root.get("dailyeventlist"));
-        main.futureeventlist = stringlist(root.get("futureeventlist"));
-        main.futureeventtime = intlist(root.get("futureeventtime"));
+        GameSession.year = intvalue(root, "year");
+        GameSession.month = intvalue(root, "month");
+        GameSession.day = intvalue(root, "day");
+        GameSession.grade = intvalue(root, "grade");
+        GameSession.semester = intvalue(root, "semester");
+        GameSession.loadedgame = boolvalue(root.get("loadedgame"), false);
+        GameSession.startskipdate = intvalue(root, "startskipdate", 0);
+        GameSession.dailyeventlist = stringlist(root.get("dailyeventlist"));
+        GameSession.futureeventlist = stringlist(root.get("futureeventlist"));
+        GameSession.futureeventtime = intlist(root.get("futureeventtime"));
     }
 
     /** 版本2：旧版 JSON，只有 clock + player；其余静态状态保持调用前的值。 */
     private static void applyversion2(Map<?, ?> root) {
-        main.year = ((Number) root.get("year")).intValue();
-        main.month = ((Number) root.get("month")).intValue();
-        main.day = ((Number) root.get("day")).intValue();
-        main.grade = ((Number) root.get("grade")).intValue();
-        main.semester = ((Number) root.get("semester")).intValue();
+        GameSession.year = ((Number) root.get("year")).intValue();
+        GameSession.month = ((Number) root.get("month")).intValue();
+        GameSession.day = ((Number) root.get("day")).intValue();
+        GameSession.grade = ((Number) root.get("grade")).intValue();
+        GameSession.semester = ((Number) root.get("semester")).intValue();
     }
 
     /* ==================== 旧版 save.dat ==================== */
@@ -167,14 +168,14 @@ public class savegame {
                 return null;
             }
             LegacySaveData data = (LegacySaveData) obj;
-            main.year = data.year;
-            main.month = data.month;
-            main.day = data.day;
-            main.grade = data.grade;
-            main.semester = data.semester;
+            GameSession.year = data.year;
+            GameSession.month = data.month;
+            GameSession.day = data.day;
+            GameSession.grade = data.grade;
+            GameSession.semester = data.semester;
             player p = (player) data.player;
             normalize(p);
-            main.loadedgame = true;
+            GameSession.loadedgame = true;
             return p;
         } catch (Exception e) {
             return null;
@@ -236,10 +237,10 @@ public class savegame {
 
     /* 旧存档补上10/11年级默认的历史、地理、政治课程，并补当前学年起始下标 */
     private static void normalizeCourses(player p) {
-        if (main.grade != 10 && main.grade != 11) {
+        if (GameSession.grade != 10 && GameSession.grade != 11) {
             return;
         }
-        if (main.grade == 11 && p.getGradecoursestart() == 0 && p.getsubjects().size() > 7) {
+        if (GameSession.grade == 11 && p.getGradecoursestart() == 0 && p.getsubjects().size() > 7) {
             p.setGradecoursestart(p.getsubjects().size() - 7);
         }
         if (!p.getsubjects().contains("历史")) {
@@ -248,7 +249,7 @@ public class savegame {
         if (!p.getsubjects().contains("地理")) {
             p.addsubject("地理");
         }
-        if (main.grade == 11 && !p.getsubjects().contains("政治")) {
+        if (GameSession.grade == 11 && !p.getsubjects().contains("政治")) {
             p.addsubject("政治");
         }
     }

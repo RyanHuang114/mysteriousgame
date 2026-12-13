@@ -1,5 +1,10 @@
 package mysteriousgame;
 import java.util.ArrayList;
+import mysteriousgame.domain.AcademicsState;
+import mysteriousgame.domain.AdmissionsState;
+import mysteriousgame.domain.IntegrityState;
+import mysteriousgame.domain.ResearchState;
+import mysteriousgame.domain.VitalState;
 public class player implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
     public String getName() {
@@ -792,4 +797,46 @@ public class player implements java.io.Serializable {
 
 
 
+
+    /* 子域视图：transient，savejson 不会写入，v3 平铺字段保持不变。 */
+    private transient VitalState vitalState;
+    private transient AcademicsState academicsState;
+    private transient AdmissionsState admissionsState;
+    private transient ResearchState researchView;
+    private transient IntegrityState integrityState;
+
+    public VitalState vitals() {
+        if (vitalState == null) {
+            vitalState = new VitalState(this);
+        }
+        return vitalState;
+    }
+
+    public AcademicsState academics() {
+        if (academicsState == null) {
+            academicsState = new AcademicsState(this);
+        }
+        return academicsState;
+    }
+
+    public AdmissionsState admissions() {
+        if (admissionsState == null) {
+            admissionsState = new AdmissionsState(this);
+        }
+        return admissionsState;
+    }
+
+    public ResearchState researchState() {
+        if (researchView == null) {
+            researchView = new ResearchState(this);
+        }
+        return researchView;
+    }
+
+    public IntegrityState integrity() {
+        if (integrityState == null) {
+            integrityState = new IntegrityState(this);
+        }
+        return integrityState;
+    }
 }

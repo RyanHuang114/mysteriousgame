@@ -1,4 +1,6 @@
 package mysteriousgame;
+import mysteriousgame.core.GameIO;
+import mysteriousgame.core.GameSession;
 
 /* 买题作弊：考试前一天询问；竞赛立即扣钱/诚信，SAT/托福考试后两天判定是否被抓 */
 public class cheatevent {
@@ -8,7 +10,7 @@ public class cheatevent {
         if(character.ischeatbanned()){
             return;
         }
-        int tomorrow=mainline.adddays(main.year, main.month, main.day, 1);
+        int tomorrow=mainline.adddays(GameSession.year, GameSession.month, GameSession.day, 1);
 
         for(int i=0; i<character.getContests().size(); i++){
             contest c=character.getContests().get(i);
@@ -33,16 +35,16 @@ public class cheatevent {
     }
 
     static boolean ask(player character, String exam){
-        main.print(exam+"，是否要买题作弊？(Y/N)");
-        String read=main.input.nextLine();
+        GameIO.print(exam+"，是否要买题作弊？(Y/N)");
+        String read=GameIO.getInput().nextLine();
         if(read.equals("Y")){
             return true;
         }
-        main.print("是否考虑以后作弊？(Y/N)");
-        String read2=main.input.nextLine();
+        GameIO.print("是否考虑以后作弊？(Y/N)");
+        String read2=GameIO.getInput().nextLine();
         if(read2.equals("N")){
             character.setcheatbanned(true);
-            main.print("以后不再询问作弊。");
+            GameIO.print("以后不再询问作弊。");
         }
         return false;
     }
@@ -54,7 +56,7 @@ public class cheatevent {
         int loss=diff+character.getCheatcount()*2;
         character.setIntegrity(character.getIntegrity()-loss);
         c.cheatbought=true;
-        main.print("你买了"+c.name+"的题：金钱-"+diff+"，学术诚信-"+loss+"。");
+        GameIO.print("你买了"+c.name+"的题：金钱-"+diff+"，学术诚信-"+loss+"。");
     }
 
     static void buysat(player character){
@@ -64,7 +66,7 @@ public class cheatevent {
         character.setsatcheatpurchased(true);
         int exam=character.getsatexam();
         character.setsatcheatday(mainline.adddays(mainline.dateyear(exam), mainline.datemonth(exam), mainline.dateday(exam), 2));
-        main.print("你买了SAT的题：金钱-"+cost+"。");
+        GameIO.print("你买了SAT的题：金钱-"+cost+"。");
     }
 
     static void buytoefl(player character){
@@ -74,20 +76,20 @@ public class cheatevent {
         character.settoeflcheatpurchased(true);
         int exam=character.gettoeflexam();
         character.settoeflcheatday(mainline.adddays(mainline.dateyear(exam), mainline.datemonth(exam), mainline.dateday(exam), 2));
-        main.print("你买了托福的题：金钱-"+cost+"。");
+        GameIO.print("你买了托福的题：金钱-"+cost+"。");
     }
 
     static void checkcaught(player character){
-        int today=main.year*10000+main.month*100+main.day;
+        int today=GameSession.year*10000+GameSession.month*100+GameSession.day;
 
         if(character.getsatcheatday()!=0 && today==character.getsatcheatday()){
             if(Math.random()<1.0/30.0){
                 character.setcheatcaught(true);
-                main.print("你的SAT作弊行为被发现了。");
+                GameIO.print("你的SAT作弊行为被发现了。");
             }
             else{
                 character.setIntegrity(character.getIntegrity()-15);
-                main.print("你的SAT作弊没有被发现，但你的学术诚信-15。");
+                GameIO.print("你的SAT作弊没有被发现，但你的学术诚信-15。");
             }
             character.setsatcheatday(0);
         }
@@ -95,11 +97,11 @@ public class cheatevent {
         if(character.gettoeflcheatday()!=0 && today==character.gettoeflcheatday()){
             if(Math.random()<1.0/30.0){
                 character.setcheatcaught(true);
-                main.print("你的托福作弊行为被发现了。");
+                GameIO.print("你的托福作弊行为被发现了。");
             }
             else{
                 character.setIntegrity(character.getIntegrity()-15);
-                main.print("你的托福作弊没有被发现，但你的学术诚信-15。");
+                GameIO.print("你的托福作弊没有被发现，但你的学术诚信-15。");
             }
             character.settoeflcheatday(0);
         }

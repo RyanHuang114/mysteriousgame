@@ -2,8 +2,8 @@ package mysteriousgame.ui;
 
 import java.util.function.BooleanSupplier;
 
-import mysteriousgame.main;
-import mysteriousgame.mainline;
+import mysteriousgame.core.CalendarMath;
+import mysteriousgame.core.GameSession;
 
 /**
  * GameUI 的公共实现：统一打字机输出、输入校验、skip 指令与手动存档回调。
@@ -84,10 +84,9 @@ public abstract class AbstractGameUI implements GameUI {
         while (true) {
             String line = readRawLine();
             if (enabled && !handlingSkip && line.trim().equals("skip")) {
-                int target = nextSkipTarget(main.year, main.month, main.day);
+                int target = nextSkipTarget(GameSession.year, GameSession.month, GameSession.day);
                 if (target != 0) {
-                    mainline.skipsetdate(mainline.dateyear(target), mainline.datemonth(target), mainline.dateday(target));
-                    throw new SkipException();
+                    throw new SkipException(target);
                 }
                 print("请继续输入刚才的内容。");
                 continue;
@@ -112,10 +111,9 @@ public abstract class AbstractGameUI implements GameUI {
         while (true) {
             String line = readRawLine();
             if (enabled && !handlingSkip && line.trim().equals("skip")) {
-                int target = nextSkipTarget(main.year, main.month, main.day);
+                int target = nextSkipTarget(GameSession.year, GameSession.month, GameSession.day);
                 if (target != 0) {
-                    mainline.skipsetdate(mainline.dateyear(target), mainline.datemonth(target), mainline.dateday(target));
-                    throw new SkipException();
+                    throw new SkipException(target);
                 }
                 print("请继续输入刚才的内容。");
                 continue;
@@ -160,17 +158,17 @@ public abstract class AbstractGameUI implements GameUI {
                 print("已取消跳过。");
                 return 0;
             }
-            int target = mainline.adddays(basey, basem, based, days);
+            int target = CalendarMath.adddays(basey, basem, based, days);
             if (target > 20280601) {
                 target = 20280601;
             }
-            int ty = mainline.dateyear(target);
-            int tm = mainline.datemonth(target);
-            int td = mainline.dateday(target);
+            int ty = CalendarMath.dateyear(target);
+            int tm = CalendarMath.datemonth(target);
+            int td = CalendarMath.dateday(target);
             int academicstart = (tm >= 9) ? ty : ty - 1;
             int g = 10 + (academicstart - 2025);
             int sem = (tm >= 9 || tm == 1 || (tm == 2 && td < 15)) ? 1 : 2;
-            print("将跳到 " + ty + "年" + tm + "月" + td + "日 " + mainline.weekdayname(mainline.weekday(ty, tm, td))
+            print("将跳到 " + ty + "年" + tm + "月" + td + "日 " + CalendarMath.weekdayname(CalendarMath.weekday(ty, tm, td))
                     + "，" + g + "年级第" + sem + "学期。");
             print("跳过期间的事件不会结算，确认跳过？(Y/N)");
             while (true) {

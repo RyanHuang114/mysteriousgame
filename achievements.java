@@ -1,4 +1,5 @@
 package mysteriousgame;
+import mysteriousgame.core.GameIO;
 
 /* 成就系统：每日检查一次，结局时再检查一次 */
 public class achievements {
@@ -93,7 +94,7 @@ public class achievements {
             return;
         }
         character.addAchievement(name);
-        main.print("解锁成就："+name);
+        GameIO.print("解锁成就："+name);
     }
 
     static boolean has(player character, String name){

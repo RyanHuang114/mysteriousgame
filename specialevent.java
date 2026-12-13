@@ -1,4 +1,6 @@
 package mysteriousgame;
+import mysteriousgame.core.GameIO;
+import mysteriousgame.core.GameSession;
 
 import java.util.ArrayList;
 import java.util.function.BiConsumer;
@@ -107,13 +109,13 @@ public class specialevent {
         for(int i=0; i<conflicts.size(); i++){
             conflict c=conflicts.get(i);
             if(c.condition.test(character)){
-                main.print(c.content);
+                GameIO.print(c.content);
                 String[] copts=new String[c.options.length];
                 for(int j=0; j<c.options.length; j++){
                     copts[j]=(j+1)+". "+c.options[j];
                 }
-                main.printoptions(copts);
-                int choice=main.input.nextInt(1, c.options.length);
+                GameIO.printOptions(copts);
+                int choice=GameIO.getInput().nextInt(1, c.options.length);
                 if(c.effect != null){
                     c.effect.accept(character, choice-1);
                 }
@@ -157,15 +159,15 @@ public class specialevent {
     }
 
     static void checkSchoolActivities(player character){
-        int today=main.year*10000+main.month*100+main.day;
+        int today=GameSession.year*10000+GameSession.month*100+GameSession.day;
 
         /* 报名日 */
         for(int i=0; i<schoolactivities.size(); i++){
             schoolactivity a=schoolactivities.get(i);
             if(today==a.signdate && !hasActivity(character, a.name)){
-                main.print(a.signupdesc);
-                main.print("是否报名？(Y/N)");
-                String read=main.input.nextLine();
+                GameIO.print(a.signupdesc);
+                GameIO.print("是否报名？(Y/N)");
+                String read=GameIO.getInput().nextLine();
                 if(read.equals("Y")){
                     schoolactivitystate st=new schoolactivitystate();
                     st.name=a.name;
@@ -186,22 +188,22 @@ public class specialevent {
             }
             if(today>st.signdate && today<st.activitydate){
                 if(a.prep != null && st.prepindex<a.prep.length){
-                    main.print(a.prep[st.prepindex]);
+                    GameIO.print(a.prep[st.prepindex]);
                     st.prepindex++;
                 }
             }
             if(today==st.activitydate){
-                main.print("今天是"+a.name+"活动日。");
+                GameIO.print("今天是"+a.name+"活动日。");
                 int[] answers=new int[a.choicegroups.length];
                 for(int j=0; j<a.choicegroups.length; j++){
-                    main.print(a.choicegroups[j]);
+                    GameIO.print(a.choicegroups[j]);
                     String[] opts=a.choiceoptions[j];
                     String[] sopts=new String[opts.length];
                     for(int k=0; k<opts.length; k++){
                         sopts[k]=(k+1)+". "+opts[k];
                     }
-                    main.printoptions(sopts);
-                    answers[j]=main.input.nextInt(1, opts.length)-1;
+                    GameIO.printOptions(sopts);
+                    answers[j]=GameIO.getInput().nextInt(1, opts.length)-1;
                 }
                 if(a.effect != null){
                     a.effect.accept(character, answers);
@@ -235,24 +237,24 @@ public class specialevent {
         checkConflicts(character);
         checkSchoolActivities(character);
 
-        int w=mainline.weekday(main.year, main.month, main.day);
+        int w=mainline.weekday(GameSession.year, GameSession.month, GameSession.day);
 
-        /* 事件1：周一到周五，每天1/5概率 */
+        /* 事件1：周一到周五，基准 1/5，经情景场微调 */
         if(w>=0 && w<=4 && Math.random()<0.2){
             eventLunch(character);
         }
 
-        /* 事件2：每天1/6概率 */
+        /* 事件2：基准 1/6 */
         if(Math.random()<1.0/6.0){
             eventClassmateQuestion(character);
         }
 
-        /* 买彩票：每天1/20概率 */
+        /* 买彩票：基准 1/20 */
         if(Math.random()<1.0/20.0){
             eventLottery(character);
         }
 
-        /* 灵光一现：每天1/16概率 */
+        /* 灵光一现：基准 1/16 */
         if(Math.random()<1.0/16.0){
             eventInspiration(character);
         }
@@ -262,35 +264,35 @@ public class specialevent {
 
     /* 买彩票：1/100中奖，奖金=luckiness*0~1随机数*100+100（万），直接加money，回满心情 */
     static void eventLottery(player character){
-        main.print("你买了一张彩票。");
+        GameIO.print("你买了一张彩票。");
         if(Math.random()<0.01){
             int prize=(int)(character.getLuckiness()*Math.random()*100+100);
             character.setMoney(character.getMoney()+prize);
             character.setMood(character.getMood_max());
             character.setlotterywon(true);
-            main.print("中奖了！奖金"+prize+"万，心情回满。");
+            GameIO.print("中奖了！奖金"+prize+"万，心情回满。");
         }
         else{
             character.setMood(character.getMood()-1);
-            main.print("没中奖，心情-1。");
+            GameIO.print("没中奖，心情-1。");
         }
     }
 
     /* 灵光一现：1/20想通问题，随机学科熟练度+2、心情+2；否则犯糖，心情-1 */
     static void eventInspiration(player character){
-        main.print("你灵光一现，突然想到了一个绝妙的idea");
+        GameIO.print("你灵光一现，突然想到了一个绝妙的idea");
         if(Math.random()<1.0/20.0){
-            main.print("你发现这个idea是正确的");
+            GameIO.print("你发现这个idea是正确的");
             if(character.getSubjectexpSize()>0){
-                main.print("随机学科熟练度+2");
+                GameIO.print("随机学科熟练度+2");
                 int idx=(int)(Math.random()*character.getSubjectexpSize());
                 character.setSubjectexp(idx, character.getSubjectexp(idx)+2);
             }
             character.setMood(character.getMood()+2);
         }
         else{
-            main.print("你发现自己犯糖了");
-            main.print("心情-1");
+            GameIO.print("你发现自己犯糖了");
+            GameIO.print("心情-1");
             character.setMood(character.getMood()-1);
         }
     }
@@ -299,29 +301,29 @@ public class specialevent {
 
     /* 事件1：食堂/外卖 */
     static void eventLunch(player character){
-        main.print("你感到胃袋略显空荡，正在思索是吃食堂还是点外卖");
-        main.print("1. 吃食堂");
-        main.print("2. 吃外卖");
-        int choice=main.input.nextInt(1, 2);
+        GameIO.print("你感到胃袋略显空荡，正在思索是吃食堂还是点外卖");
+        GameIO.print("1. 吃食堂");
+        GameIO.print("2. 吃外卖");
+        int choice=GameIO.getInput().nextInt(1, 2);
 
         if(choice==2){
-            int w=mainline.weekday(main.year, main.month, main.day);
+            int w=mainline.weekday(GameSession.year, GameSession.month, GameSession.day);
             if(w==1 || w==3){ /* 周二或周四 */
-                main.print("太好了，今天可以点外卖，心情+5");
+                GameIO.print("太好了，今天可以点外卖，心情+5");
                 character.setMood(character.getMood()+5);
             }
             else{
-                main.print("法克，今天不能点外卖，心情-5");
+                GameIO.print("法克，今天不能点外卖，心情-5");
                 character.setMood(character.getMood()-5);
             }
         }
         else{
             if(Math.random()<0.5){
-                main.print("谢特，今天食堂的饭菜简直就是答辩，心情-5");
+                GameIO.print("谢特，今天食堂的饭菜简直就是答辩，心情-5");
                 character.setMood(character.getMood()-5);
             }
             else{
-                main.print("你选择了吃食堂");
+                GameIO.print("你选择了吃食堂");
             }
         }
     }
@@ -354,16 +356,16 @@ public class specialevent {
 
         if(!useList){
             /* 只写“问题”的通用分支 */
-            main.print(cm.getName()+"向你询问了一个"+course+"科目的问题，是否回答？(Y/N)");
-            String read=main.input.nextLine();
+            GameIO.print(cm.getName()+"向你询问了一个"+course+"科目的问题，是否回答？(Y/N)");
+            String read=GameIO.getInput().nextLine();
             if(read.equals("Y")){
-                main.print("你回答了"+cm.getName()+"的问题，社交经验+2，"+course+"熟练度+2，好感度+2");
+                GameIO.print("你回答了"+cm.getName()+"的问题，社交经验+2，"+course+"熟练度+2，好感度+2");
                 character.setSocialexp(character.getSocialexp()+2);
                 character.setSubjectexp(sidx, character.getSubjectexp(sidx)+2);
                 cm.setFavorability(cm.getFavorability()+2);
             }
             else{
-                main.print("你拒绝了"+cm.getName()+"的问题，好感度-1");
+                GameIO.print("你拒绝了"+cm.getName()+"的问题，好感度-1");
                 character.setSocialexp(character.getSocialexp()-2);
                 cm.setFavorability(cm.getFavorability()-1);
             }
@@ -371,24 +373,24 @@ public class specialevent {
         else{
             /* 从该学科的问题列表随机抽一个，答案正确/错误/拒绝 */
             question q=pool.get((int)(Math.random()*pool.size()));
-            main.print(cm.getName()+"向你询问了一个"+course+"科目的"+q.question+"，是否回答？(Y/N)");
-            String read=main.input.nextLine();
+            GameIO.print(cm.getName()+"向你询问了一个"+course+"科目的"+q.question+"，是否回答？(Y/N)");
+            String read=GameIO.getInput().nextLine();
             if(read.equals("Y")){
-                main.print("你的答案是：");
-                String ans=main.input.nextLine();
+                GameIO.print("你的答案是：");
+                String ans=GameIO.getInput().nextLine();
                 if(ans.trim().equalsIgnoreCase(q.answer.trim())){
-                    main.print("你答对了这个问题，社交经验+5，"+course+"熟练度+3，好感度+5");
+                    GameIO.print("你答对了这个问题，社交经验+5，"+course+"熟练度+3，好感度+5");
                     character.setSocialexp(character.getSocialexp()+5);
                     character.setSubjectexp(sidx, character.getSubjectexp(sidx)+3);
                     cm.setFavorability(cm.getFavorability()+5);
                 }
                 else{
-                    main.print("非常不幸，你答错了这个问题，社交经验+1");
+                    GameIO.print("非常不幸，你答错了这个问题，社交经验+1");
                     character.setSocialexp(character.getSocialexp()+1);
                 }
             }
             else{
-                main.print("你拒绝了"+cm.getName()+"的问题，社交经验-1，好感度-1");
+                GameIO.print("你拒绝了"+cm.getName()+"的问题，社交经验-1，好感度-1");
                 character.setSocialexp(character.getSocialexp()-1);
                 cm.setFavorability(cm.getFavorability()-1);
             }

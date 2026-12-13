@@ -93,12 +93,20 @@ public interface GameUI {
     default void close() {
     }
 
-    /** “skip N 天”确认后抛出的控制信号，main.game 捕获后跳过当天剩余流程。 */
+    /** “skip N 天”确认后抛出的控制信号。UI 只携带目标日期，由 main.game 调用 skipsetdate。 */
     class SkipException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
+        /** 目标日期 yyyyMMdd；0 表示没有目标。 */
+        public final int targetDate;
+
         public SkipException() {
+            this(0);
+        }
+
+        public SkipException(int targetDate) {
             super();
+            this.targetDate = targetDate;
         }
     }
 }

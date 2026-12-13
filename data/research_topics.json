@@ -1,0 +1,266 @@
+[
+  {
+    "subject": "文学",
+    "name": "中英网络流行语的翻译与校园接受度调查",
+    "difficulty": 3.0,
+    "days": 25,
+    "reward": 4.0,
+    "workload": 4.0
+  },
+  {
+    "subject": "文学",
+    "name": "英文小说改编电影的字幕文化词翻译比较",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "文学",
+    "name": "中学生英语口语焦虑与课堂发言意愿调查",
+    "difficulty": 3.0,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.0
+  },
+  {
+    "subject": "数学",
+    "name": "校园垃圾分类点的最短路线与选址优化",
+    "difficulty": 5.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "数学",
+    "name": "中学生睡眠时间与考试成绩的统计分析",
+    "difficulty": 3.5,
+    "days": 25,
+    "reward": 4.5,
+    "workload": 4.0
+  },
+  {
+    "subject": "数学",
+    "name": "校园植物中的斐波那契/黄金分割测量",
+    "difficulty": 4.0,
+    "days": 25,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "物理",
+    "name": "不同材料与厚度的隔音效果测试",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "物理",
+    "name": "教室自然采光与遮阳方案的效果测量",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "物理",
+    "name": "纸飞机/降落伞形状与下落时间的关系",
+    "difficulty": 3.0,
+    "days": 25,
+    "reward": 4.0,
+    "workload": 4.0
+  },
+  {
+    "subject": "化学",
+    "name": "温度与品牌对维C泡腾片溶解速度的影响",
+    "difficulty": 3.5,
+    "days": 25,
+    "reward": 4.5,
+    "workload": 4.0
+  },
+  {
+    "subject": "化学",
+    "name": "校园周边土壤/水样的pH与简易水质检测",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "化学",
+    "name": "自制水果电池的电压与影响因素",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "生物",
+    "name": "校园植物叶形/叶脉与光照环境的观察",
+    "difficulty": 3.0,
+    "days": 25,
+    "reward": 4.0,
+    "workload": 4.0
+  },
+  {
+    "subject": "生物",
+    "name": "温度/光照对绿豆种子发芽的影响",
+    "difficulty": 3.5,
+    "days": 25,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "生物",
+    "name": "校园蚂蚁觅食路线与食物偏好观察",
+    "difficulty": 3.0,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.0
+  },
+  {
+    "subject": "历史",
+    "name": "本地老街/老建筑的历史变迁调查",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 4.5
+  },
+  {
+    "subject": "历史",
+    "name": "从家谱/老照片看家庭居住方式变化",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "历史",
+    "name": "课本历史事件在影视作品中的呈现比较",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 5.0
+  },
+  {
+    "subject": "地理",
+    "name": "校园/社区不同下垫面的温度与湿度测量",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "地理",
+    "name": "本地奶茶店/便利店分布与选址调查",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "地理",
+    "name": "校园积水点与雨水径流路径观察",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 5.0
+  },
+  {
+    "subject": "文学",
+    "name": "网络流行语在校园的使用与态度调查",
+    "difficulty": 3.0,
+    "days": 25,
+    "reward": 4.0,
+    "workload": 4.0
+  },
+  {
+    "subject": "文学",
+    "name": "本地方言词汇/童谣的收集与整理",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "文学",
+    "name": "课本古诗中月/雨意象的统计与赏析",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.5
+  },
+  {
+    "subject": "计算机",
+    "name": "校园垃圾分类/食堂排队网页或小程序原型",
+    "difficulty": 5.0,
+    "days": 30,
+    "reward": 5.5,
+    "workload": 6.0
+  },
+  {
+    "subject": "计算机",
+    "name": "用Python分析学生作息与成绩数据",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "计算机",
+    "name": "不同排序/查找算法在校园数据中的效率比较",
+    "difficulty": 4.5,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.5
+  },
+  {
+    "subject": "经济",
+    "name": "校园自动售货机/奶茶店价格与销量调查",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 4.5
+  },
+  {
+    "subject": "经济",
+    "name": "中学生零花钱使用与消费观调查",
+    "difficulty": 3.0,
+    "days": 25,
+    "reward": 4.0,
+    "workload": 4.0
+  },
+  {
+    "subject": "经济",
+    "name": "校园跳蚤市场/二手交易的定价实验",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 5.0
+  },
+  {
+    "subject": "AP Psychology",
+    "name": "睡眠时间与记忆力/学习效率调查",
+    "difficulty": 3.5,
+    "days": 25,
+    "reward": 4.5,
+    "workload": 4.0
+  },
+  {
+    "subject": "AP Psychology",
+    "name": "背景音乐/颜色对做题正确率的影响",
+    "difficulty": 4.0,
+    "days": 30,
+    "reward": 5.0,
+    "workload": 4.5
+  },
+  {
+    "subject": "AP Psychology",
+    "name": "社交媒体使用与心情/注意力调查",
+    "difficulty": 3.5,
+    "days": 30,
+    "reward": 4.5,
+    "workload": 4.5
+  }
+]

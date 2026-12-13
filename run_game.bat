@@ -26,15 +26,21 @@ if not "%REMOTE%"=="" if not "%REMOTE%"=="%LOCAL%" (
         mkdir "%BACKUP%"
         copy /y *.java "%BACKUP%" >nul 2>nul
         if exist mysteriousgame xcopy /e /i /y mysteriousgame\* "%BACKUP%\mysteriousgame" >nul 2>nul
-        copy /y version.txt start.txt 框架.txt run_game.command run_game.bat "%BACKUP%" >nul 2>nul
+        if exist data xcopy /e /i /y data\* "%BACKUP%\data" >nul 2>nul
+        copy /y version.txt start.txt 框架.txt run_game.command run_game.bat MODULARIZATION.md "%BACKUP%" >nul 2>nul
         copy /y "%SRC%\*.java" . >nul 2>nul
         if not exist mysteriousgame mkdir mysteriousgame
         if exist "%SRC%\mysteriousgame" xcopy /e /i /y "%SRC%\mysteriousgame\*" "mysteriousgame" >nul 2>nul
+        if exist "%SRC%\data" (
+            if not exist data mkdir data
+            xcopy /e /i /y "%SRC%\data\*" "data" >nul 2>nul
+        )
         copy /y "%SRC%\version.txt" . >nul 2>nul
         copy /y "%SRC%\start.txt" . >nul 2>nul
         copy /y "%SRC%\框架.txt" . >nul 2>nul
         copy /y "%SRC%\run_game.command" . >nul 2>nul
         copy /y "%SRC%\run_game.bat" . >nul 2>nul
+        if exist "%SRC%\MODULARIZATION.md" copy /y "%SRC%\MODULARIZATION.md" . >nul 2>nul
         echo 源码已更新，旧文件备份在 %BACKUP%
     )
     rmdir /s /q update_tmp
