@@ -5,6 +5,7 @@ import { print, printoptions, getInput } from '../io.js';
 import { weekday } from '../calendarMath.js';
 import { random } from '../rng.js';
 import { idiv, jround, fixed, equalsIgnoreCase, parseIntStrict } from '../util.js';
+import { refreshHud } from '../hudPush.js';
 import { joinlist } from './admissionsSystem.js';
 import { sat, satpractice, satresult, toefl, toeflpractice, toeflresult } from './standardizedSystem.js';
 
@@ -25,6 +26,7 @@ export function spendEnergy(character, cost) {
     character.setMood(character.getMood() - 5);
     character.setLive(character.getLive() - 5);
   }
+  refreshHud(character);
 }
 
 export function currentapcourses(character) {
@@ -151,6 +153,8 @@ export async function dailylesson(character) {
       print('你上课写作业，对应学科熟练度+0.0，随机学科熟练度+0.75');
       settlesubjectexp(character, Math.trunc(random() * character.getSubjectexpSize()), 0.75);
     }
+    // mood/live/radar may change after spendEnergy's push
+    refreshHud(character);
   }
 }
 export function aliassubject(subject) {
@@ -209,6 +213,7 @@ export function energysettle(character) {
     character.setLive(character.getLive() - 5);
   }
   character.updateDebuffTimers();
+  refreshHud(character);
 }
 export function suddendeath(character) {
   if (character.getLive() < 75 && Math.trunc(random() * 4) === 2) character.setsuddendeath(true);

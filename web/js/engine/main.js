@@ -15,14 +15,14 @@ import * as achievements from './achievements.js';
 import * as result from './result.js';
 import * as save from './save.js';
 import { GameInput, SkipException, ResultException } from './input.js';
-import { io, setInput, print as writePrint, printoptions as writeOptions, printline as writeLine, emitStatus } from './io.js';
+import { io, setInput, print as writePrint, printoptions as writeOptions, printline as writeLine } from './io.js';
 import { random } from './rng.js';
 import { fixed, parseIntStrict } from './util.js';
 import { player } from './player.js';
 import { session } from './session.js';
 import * as calendarMath from './calendarMath.js';
 import { ensureCatalogs } from './systems/catalogs.js';
-import { buildHudSnapshot } from './hudSnapshot.js';
+import { refreshHud } from './hudPush.js';
 
 export { session };
 
@@ -591,19 +591,7 @@ export function show_playerinfo(character) {
 }
 
 function pushStatus(character) {
-  try {
-    const weekday = calendarMath.weekdayname(calendarMath.weekday(main.year, main.month, main.day));
-    emitStatus(buildHudSnapshot(character, {
-      year: main.year,
-      month: main.month,
-      day: main.day,
-      weekday,
-      grade: main.grade,
-      semester: main.semester,
-    }));
-  } catch (e) {
-    /* soft status is optional for headless tests */
-  }
+  refreshHud(character);
 }
 /* Presentation-only delay from the desktop build (Thread.sleep). */
 export function delay(ms) {

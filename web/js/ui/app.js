@@ -13,7 +13,9 @@ import { createMoodLab } from './moodLab.js';
 const SAVE_KEY = 'mysteriousgame.save';
 const MAX_OPTION_BUTTONS = 6;
 const MAX_BRIEF = 14;
-const TYPE_DELAY_MS = new URLSearchParams(window.location.search).has('fast') ? 0 : 25;
+const URL_QS = new URLSearchParams(window.location.search);
+const FAST_UI = URL_QS.has('fast');
+const TYPE_DELAY_MS = FAST_UI ? 0 : 18;
 
 const appEl = document.getElementById('app');
 const fxRoot = document.getElementById('fxRoot');
@@ -74,6 +76,9 @@ let autoAnswerOnce = null;
 let outputChain = Promise.resolve();
 let typeGeneration = 0;
 let currentTypedLine = null;
+let textContinueResolve = null;
+/** True when the current narrative block has typed text the player hasn't acknowledged. */
+let blockNeedsContinue = false;
 let lastChoiceRequest = null;
 let lastChoiceOptions = null;
 let lastChoiceYN = false;
@@ -135,11 +140,7 @@ function pushBrief(summary) {
   div.className = 'brief-item';
   div.dataset.raw = summary;
   const cooked = maybeGlitchText(summary);
-  if (canDistort()) {
-    moodFx.bindGlyph(div, cooked.text, 'html');
-  } else {
-    div.textContent = summary;
-  }
+  div.textContent = cooked.text;
   if (cooked.glitched) div.classList.add('glitch');
   briefEl.appendChild(div);
   while (briefEl.children.length > MAX_BRIEF) {
@@ -164,12 +165,8 @@ function rebuildTextsForMood() {
       div.dataset.raw = raw;
       div.classList.remove('glitch');
       const cooked = maybeGlitchText(raw);
-      if (canDistort()) {
-        moodFx.bindGlyph(div, cooked.text, 'html');
-        if (cooked.glitched) div.classList.add('glitch');
-      } else {
-        div.textContent = raw;
-      }
+      div.textContent = canDistort() ? cooked.text : raw;
+      if (canDistort() && cooked.glitched) div.classList.add('glitch');
     }
   }
   if (currentRequest && pendingResolve) renderChoices(currentRequest);
@@ -182,6 +179,15 @@ function archiveEventBlock() {
   if (eventEl) eventEl.innerHTML = '';
 }
 
+const LIVE_EVENT_GLYPHS = 8;
+
+function freezeOldEventGlyphs() {
+  if (!eventEl || !moodFx || !moodFx.freezeGlyph) return;
+  const lines = eventEl.querySelectorAll('.line');
+  const keepFrom = Math.max(0, lines.length - LIVE_EVENT_GLYPHS);
+  for (let i = 0; i < keepFrom; i++) moodFx.freezeGlyph(lines[i]);
+}
+
 function appendEventDom(text, cssClass) {
   const cooked = maybeGlitchText(text);
   const div = document.createElement('div');
@@ -190,11 +196,13 @@ function appendEventDom(text, cssClass) {
     + (cooked.glitched ? ' glitch' : '');
   const display = cooked.text === '' ? '\u00a0' : cooked.text;
   if (canDistort()) {
-    moodFx.bindGlyph(div, display === '\u00a0' ? String(text ?? '') : display, 'html');
+    moodFx.bindGlyph(div, display === '\u00a0' ? String(text ?? '') : display, 'text');
   } else {
     div.textContent = display;
   }
+  div.classList.add('line-enter');
   eventEl.appendChild(div);
+  freezeOldEventGlyphs();
   scrollEventBottom();
 }
 
@@ -211,6 +219,50 @@ function appendLine(text, cssClass) {
   appendEventDom(raw, cssClass);
 }
 
+function abortTextContinue() {
+  if (textContinueResolve) textContinueResolve();
+}
+
+function clearBlockContinueUi() {
+  if (eventEl) eventEl.classList.remove('await-block');
+}
+
+/**
+ * Pause at block boundaries (before archive / new day) so a typed scene
+ * can be read. Choices already wait for input — no extra gate there.
+ */
+function waitForBlockContinue() {
+  if (FAST_UI || !blockNeedsContinue) return Promise.resolve();
+  const gen = typeGeneration;
+  return new Promise((resolve) => {
+    if (gen !== typeGeneration) {
+      blockNeedsContinue = false;
+      resolve();
+      return;
+    }
+    if (eventEl) eventEl.classList.add('await-block');
+    scrollEventBottom();
+
+    const finish = () => {
+      if (textContinueResolve !== finish) return;
+      textContinueResolve = null;
+      window.removeEventListener('keydown', onKey, true);
+      clearBlockContinueUi();
+      blockNeedsContinue = false;
+      resolve();
+    };
+    const onKey = (e) => {
+      if (currentTypedLine) return;
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish();
+    };
+    textContinueResolve = finish;
+    window.addEventListener('keydown', onKey, true);
+  });
+}
+
 function appendTypedLine(text, cssClass) {
   const raw = text === undefined || text === null ? '' : String(text);
   currentLines.push(raw);
@@ -221,7 +273,7 @@ function appendTypedLine(text, cssClass) {
   const cooked = maybeGlitchText(raw);
   const display = cooked.text === '' ? '\u00a0' : cooked.text;
   const div = document.createElement('div');
-  div.className = 'line'
+  div.className = 'line line-enter'
     + (cssClass ? ' ' + cssClass : '')
     + (cooked.glitched ? ' glitch' : '');
   eventEl.appendChild(div);
@@ -238,10 +290,11 @@ function appendTypedLine(text, cssClass) {
       if (finished) return;
       finished = true;
       if (canDistort()) {
-        moodFx.bindGlyph(div, display, 'html');
+        moodFx.bindGlyph(div, display, 'text');
       } else {
         div.textContent = display;
       }
+      freezeOldEventGlyphs();
       if (currentTypedLine && currentTypedLine.div === div) currentTypedLine = null;
       scrollEventBottom();
       resolve();
@@ -259,13 +312,24 @@ function appendTypedLine(text, cssClass) {
       setTimeout(tick, TYPE_DELAY_MS);
     }
     tick();
+  }).then(() => {
+    if (gen === typeGeneration && raw.trim()) blockNeedsContinue = true;
   });
 }
 
-function appendOutputLine(text, kind) {
-  if (kind === 'typed') return appendTypedLine(text);
-  appendLine(text, kind === 'instant' && String(text).startsWith('---') ? 'rule' : undefined);
-  return Promise.resolve();
+async function appendOutputLine(text, kind) {
+  if (kind === 'typed') {
+    await appendTypedLine(text);
+    return;
+  }
+  const raw = text === undefined || text === null ? '' : String(text);
+  const trim = raw.trim();
+  const isRule = /^-+$/.test(trim);
+  const isNewDay = /^\d{4}年\d{1,2}月\d{1,2}日/.test(trim) && eventBlock.length > 2;
+  if ((isRule || isNewDay) && blockNeedsContinue) {
+    await waitForBlockContinue();
+  }
+  appendLine(raw, kind === 'instant' && raw.startsWith('---') ? 'rule' : undefined);
 }
 
 function drawRadar(subjects) {
@@ -345,19 +409,6 @@ function drawRadar(subjects) {
   }
 }
 
-let radarAnimRaf = 0;
-function ensureRadarAnim() {
-  if (radarAnimRaf) return;
-  const tick = () => {
-    radarAnimRaf = 0;
-    const distort = moodFx && moodFx.getRadarDistort && moodFx.getRadarDistort();
-    if (!canDistort() || !distort || !distort.jitter || !lastHud) return;
-    drawRadar(lastHud.subjects || []);
-    radarAnimRaf = requestAnimationFrame(tick);
-  };
-  radarAnimRaf = requestAnimationFrame(tick);
-}
-
 function renderDues(dues) {
   if (!dueListEl) return;
   dueListEl.innerHTML = '';
@@ -367,15 +418,8 @@ function renderDues(dues) {
     const when = document.createElement('span');
     when.className = 'when';
     const label = document.createElement('span');
-    const whenText = maybeGlitchText(dues[i].when).text;
-    const labelText = maybeGlitchText(dues[i].label).text;
-    if (canDistort()) {
-      moodFx.bindGlyph(when, whenText, 'text');
-      moodFx.bindGlyph(label, labelText, 'text');
-    } else {
-      when.textContent = whenText;
-      label.textContent = labelText;
-    }
+    when.textContent = maybeGlitchText(dues[i].when).text;
+    label.textContent = maybeGlitchText(dues[i].label).text;
     li.appendChild(when);
     li.appendChild(label);
     dueListEl.appendChild(li);
@@ -391,12 +435,7 @@ function renderStatusBar(snap) {
     + ' · ' + (snap.grade || '') + '年级第' + (snap.semester || '') + '学期';
   const paintStatus = (el, value) => {
     if (!el) return;
-    const cooked = maybeGlitchText(value);
-    if (canDistort()) {
-      moodFx.bindGlyph(el, cooked.text, 'text');
-    } else {
-      el.textContent = cooked.text;
-    }
+    el.textContent = maybeGlitchText(value).text;
   };
   // Update moodFx first so glyphsActive reflects the new ratio
   if (moodFx) moodFx.update(snap.mood, snap.moodMax);
@@ -406,14 +445,22 @@ function renderStatusBar(snap) {
   meterLiveEl.style.width = pct(snap.live, snap.liveMax) + '%';
   meterMoodEl.style.width = pct(snap.mood, snap.moodMax) + '%';
   if (energyChipEl) energyChipEl.hidden = false;
-  if (statusEnergyEl) paintStatus(statusEnergyEl, String(snap.energy ?? '—'));
+  if (statusEnergyEl) {
+    const nextEnergy = String(snap.energy ?? '—');
+    const prevEnergy = statusEnergyEl.textContent;
+    paintStatus(statusEnergyEl, nextEnergy);
+    if (energyChipEl && prevEnergy !== nextEnergy && prevEnergy !== '—') {
+      energyChipEl.classList.remove('energy-flash');
+      void energyChipEl.offsetWidth;
+      energyChipEl.classList.add('energy-flash');
+    }
+  }
   const gpa = typeof snap.gpa === 'number' ? snap.gpa.toFixed(2) : '0.00';
   paintStatus(statusGpaEl, 'GPA ' + gpa);
   paintStatus(statusIdEl, snap.nationality || '—');
   paintStatus(statusMoneyEl, '金钱 ' + (snap.money ?? '—'));
   drawRadar(snap.subjects || []);
   renderDues(snap.dues || []);
-  if (canDistort()) ensureRadarAnim();
 }
 
 function paintCleanStatusFromHud(snap) {
@@ -473,6 +520,9 @@ io.out = (text, kind = 'instant') => {
 
 io.clear = () => {
   typeGeneration++;
+  abortTextContinue();
+  blockNeedsContinue = false;
+  clearBlockContinueUi();
   outputChain = Promise.resolve();
   currentTypedLine = null;
   lastChoiceRequest = null;
@@ -493,10 +543,6 @@ io.clear = () => {
   pendingLines = [];
   if (statusBarEl) statusBarEl.hidden = true;
   if (energyChipEl) energyChipEl.hidden = true;
-  if (radarAnimRaf) {
-    cancelAnimationFrame(radarAnimRaf);
-    radarAnimRaf = 0;
-  }
   if (radarEl && radarEl.getContext) {
     const ctx = radarEl.getContext('2d');
     ctx.clearRect(0, 0, radarEl.width, radarEl.height);
@@ -515,7 +561,14 @@ io.onSave = ({ auto, ok, savedAt }) => {
 };
 
 eventEl.addEventListener('click', () => {
-  if (currentTypedLine) currentTypedLine.finish();
+  if (currentTypedLine) {
+    currentTypedLine.finish();
+    return;
+  }
+  if (textContinueResolve) {
+    textContinueResolve();
+    return;
+  }
   if (!answerEl.disabled) answerEl.focus();
 });
 
@@ -616,6 +669,7 @@ function addChoiceButton(label, value, cssClass) {
   btn.className = 'choice' + (cssClass ? ' ' + cssClass : '');
   btn.textContent = label;
   btn.dataset.value = value;
+  btn.style.setProperty('--enter-i', String(choicesEl.children.length));
   btn.addEventListener('click', () => submitAnswer(value));
   choicesEl.appendChild(btn);
 }
@@ -715,6 +769,9 @@ io.ask = (request) => {
         reject(new ResultException());
         return;
       }
+      // Choices already wait for input — clear block gate without an extra pause.
+      blockNeedsContinue = false;
+      clearBlockContinueUi();
       if (autoAnswerOnce !== null) {
         const value = autoAnswerOnce;
         autoAnswerOnce = null;
@@ -935,10 +992,6 @@ async function settleAfterClimax() {
   // Settlement must be readable — wipe all negative FX and freeze until next run.
   suppressMoodGlitch = true;
   clearChoices();
-  if (radarAnimRaf) {
-    cancelAnimationFrame(radarAnimRaf);
-    radarAnimRaf = 0;
-  }
   if (moodFx) moodFx.clearEffects();
   if (lastHud) paintCleanStatusFromHud(lastHud);
   rebuildTextsForMood();
@@ -995,6 +1048,12 @@ moodFx = createMoodFx({
   appEl,
   fxRoot,
   submitAnswer,
+  onAnimFrame() {
+    if (!lastHud || !canDistort()) return;
+    const distort = moodFx && moodFx.getRadarDistort && moodFx.getRadarDistort();
+    if (!distort || !distort.jitter) return;
+    drawRadar(lastHud.subjects || []);
+  },
   onClimaxStart() {
     climaxHold = true;
     clearChoices();

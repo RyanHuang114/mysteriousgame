@@ -85,6 +85,7 @@ body {
   background: var(--bg-panel);
   white-space: nowrap;
   letter-spacing: 0.02em;
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
 }
 #energyChip[hidden] { display: none; }
 #energyChip strong {
@@ -92,6 +93,14 @@ body {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   margin-left: 2px;
+  transition: color 0.2s ease;
+}
+#energyChip.energy-flash {
+  animation: energyFlash 0.55s ease;
+}
+@keyframes energyFlash {
+  0% { border-color: var(--energy); background: rgba(158, 197, 232, 0.14); }
+  100% { border-color: var(--border); background: var(--bg-panel); }
 }
 
 button {
@@ -103,10 +112,14 @@ button {
   font-size: 0.84rem;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease, opacity 0.2s ease;
 }
 button:hover { background: var(--accent); }
 button:active { transform: translateY(1px); }
+button:focus-visible {
+  outline: 2px solid rgba(111, 168, 220, 0.55);
+  outline-offset: 2px;
+}
 button.secondary {
   background: transparent;
   border-color: var(--border);
@@ -176,7 +189,7 @@ button.secondary:hover {
   height: 100%;
   width: 0%;
   border-radius: 99px;
-  transition: width 0.25s ease;
+  transition: width 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .meter-fill.live { background: linear-gradient(90deg, #3d8f78, var(--live)); }
 .meter-fill.mood { background: linear-gradient(90deg, #a67d45, var(--mood)); }
@@ -237,12 +250,38 @@ button.secondary:hover {
   padding: 2px 2px 8px;
   scrollbar-width: thin;
   scrollbar-color: #444 transparent;
+  scroll-behavior: smooth;
 }
 #event .line {
   white-space: pre-wrap;
   word-break: break-word;
   min-height: 1.35em;
   margin-bottom: 2px;
+}
+#event .line.line-enter {
+  animation: lineEnter 0.28s ease both;
+}
+@keyframes lineEnter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#event.await-block {
+  cursor: pointer;
+}
+#event.await-block::after {
+  content: "";
+  display: block;
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0.7rem auto 0.15rem;
+  border-right: 1.5px solid rgba(180, 196, 210, 0.75);
+  border-bottom: 1.5px solid rgba(180, 196, 210, 0.75);
+  transform: rotate(45deg);
+  animation: textContinueBlink 1.35s ease-in-out infinite;
+}
+@keyframes textContinueBlink {
+  0%, 100% { opacity: 0.2; transform: translateY(0) rotate(45deg); }
+  45%, 55% { opacity: 1; transform: translateY(3px) rotate(45deg); }
 }
 #event .line.echo {
   color: #8fb6dd;
@@ -318,6 +357,7 @@ button.secondary:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  animation: lineEnter 0.3s ease both;
 }
 .brief-item:last-child { border-bottom: none; }
 #brief:empty::after {
@@ -359,10 +399,20 @@ button.choice {
   max-width: 100%;
   border-radius: 6px;
   line-height: 1.35;
+  animation: choiceEnter 0.32s ease both;
+  animation-delay: calc(var(--enter-i, 0) * 40ms);
 }
 button.choice:hover {
   background: #243140;
   border-color: var(--accent-strong);
+  transform: translateY(-1px);
+}
+button.choice:active {
+  transform: translateY(0);
+}
+@keyframes choiceEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 button.quick {
   font-weight: 600;
@@ -389,8 +439,12 @@ button.quick {
   font-size: 1rem;
   padding: 11px 14px;
   outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-#answer:focus { border-color: var(--accent-strong); }
+#answer:focus {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px rgba(111, 168, 220, 0.12);
+}
 #sendBtn { min-width: 88px; padding: 10px 16px; }
 
 #footer {

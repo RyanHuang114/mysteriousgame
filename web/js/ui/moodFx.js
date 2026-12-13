@@ -4,10 +4,10 @@
  * - intensityFor(r)          tier → visual knobs
  * - tears / scars / glyphs   additive overlay systems; clear via clearEffects/reset
  * - getRadarDistort()        visual-only radar wobble (no subject mutation)
- * - createMoodFx({ onClimaxStart, onClimaxDone, submitAnswer })
+ * - createMoodFx({ onClimaxStart, onClimaxDone, submitAnswer, onAnimFrame })
  *
  * Lifecycle: update(mood) drives tiers; clearEffects() after climax settlement;
- * reset() on io.clear / new run (unfreezes FX).
+ * reset() on io.clear / new run (unfreezes FX). RAF runs only while needsAnim().
  */
 
 const GLITCH_CHARS = '░▒▓█ｱｲｳｴｵｶｷｸｹｺ￥※†‡♠♣#$%@&*<>/\\╬╫╪';
@@ -64,8 +64,8 @@ function intensityFor(r) {
     bleed: r <= 0.05,
     scars: r < 0.1,
     /** Region tear / misalignment bands */
-    tears: r < 0.55,
-    tearMax: r < 0.2 ? 5 : r < 0.35 ? 3 : r < 0.55 ? 2 : 0,
+    tears: r < 0.4,
+    tearMax: r < 0.1 ? 3 : r < 0.2 ? 2 : r < 0.4 ? 1 : 0,
     /** Radar visual-only jitter (does not change real subject values) */
     radarJitter: r < 0.5 ? clamp01((0.5 - r) / 0.5) : 0,
   };
@@ -107,16 +107,13 @@ function evolveGlyph(g, r) {
   }
 }
 
-function renderGlyphHtml(track) {
-  let html = '';
+function trackToText(track) {
+  let out = '';
   for (let i = 0; i < track.length; i++) {
-    const g = track[i];
-    const ch = g.shown === '' ? '\u00a0' : g.shown;
-    if (g.state === 'block') html += '<span class="g-block">' + escapeHtml(ch) + '</span>';
-    else if (g.state === 'glitch') html += '<span class="g-glitch">' + escapeHtml(ch) + '</span>';
-    else html += escapeHtml(ch === ' ' ? '\u00a0' : ch);
+    const ch = track[i].shown;
+    out += ch === '' ? '\u00a0' : ch;
   }
-  return html;
+  return out;
 }
 
 function escapeHtml(s) {
@@ -138,11 +135,13 @@ function sleep(ms) {
  * @param {() => void} [opts.onClimaxStart]
  * @param {() => void} [opts.onClimaxDone]
  * @param {(value: string) => void} [opts.submitAnswer]
+ * @param {() => void} [opts.onAnimFrame]
  */
 export function createMoodFx(opts) {
   const appEl = opts.appEl;
   const fxRoot = opts.fxRoot;
   const fast = FAST || !!opts.fast;
+  const onAnimFrame = typeof opts.onAnimFrame === 'function' ? opts.onAnimFrame : null;
 
   const scarCanvas = fxRoot.querySelector('#scarCanvas');
   const tearHost = fxRoot.querySelector('#fxTearHost');
@@ -180,21 +179,49 @@ export function createMoodFx(opts) {
   let climaxProgress = 0; // 0..1 during veil (fixed-count spawn progress)
   let climaxPhase = null;
   let syncBurst = 0;
-  const MAX_SCARS = 48;
-  const MAX_DRIPS = 64;
-  const MAX_TEARS = 6;
+  let resizeBound = false;
+  let scarDirty = false;
+  let continueAbort = null;
+  const tearPool = [];
+  const MAX_SCARS = 24;
+  const MAX_DRIPS = 24;
+  const MAX_TEARS = 3;
+  const MAX_GLYPH_NODES = 24;
+  const MAX_FLOATS = 6;
+  const MAX_PARTICLES = 14;
+  const MAX_CLIMAX_PARTICLES = 18;
   const CLIMAX_SCAR_TOTAL = fast ? 14 : 28;
 
   function resizeScar() {
     if (!scarCanvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const w = window.innerWidth;
     const h = window.innerHeight;
-    scarCanvas.width = Math.floor(w * dpr);
-    scarCanvas.height = Math.floor(h * dpr);
-    scarCanvas.style.width = w + 'px';
-    scarCanvas.style.height = h + 'px';
+    const tw = Math.floor(w * dpr);
+    const th = Math.floor(h * dpr);
+    if (scarCanvas.width !== tw || scarCanvas.height !== th) {
+      scarCanvas.width = tw;
+      scarCanvas.height = th;
+      scarCanvas.style.width = w + 'px';
+      scarCanvas.style.height = h + 'px';
+    }
     if (scarCtx) scarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function needsAnim() {
+    if (fxFrozen) return false;
+    if (climaxStarted && !climaxDone) return true;
+    if (scars.length || drips.length) return true;
+    if (tears.length || (intensity.tears && (intensity.tearMax || 0) > 0)) return true;
+    if (glyphNodes.size > 0 && glyphsActive()) return true;
+    if (intensity.radarJitter > 0) return true;
+    if (floatTimer || popupTimer || smileTimer || invertTimer) return true;
+    if (floatHost && floatHost.children.length > 0) return true;
+    return false;
+  }
+
+  function ensureAnim() {
+    if (!running && needsAnim()) start();
   }
 
   function applyCssVars() {
@@ -214,7 +241,7 @@ export function createMoodFx(opts) {
       invertAmt = syncBurst;
       glitch = 2 + t * 10;
       chroma = 0.3 + t * 0.8;
-    } else if (climaxPhase === 'black' || climaxPhase === 'ascii' || climaxPhase === 'black2') {
+    } else if (climaxPhase === 'black' || climaxPhase === 'ascii' || climaxPhase === 'black2' || climaxPhase === 'hold') {
       red = 0;
       shake = 0;
       mosaicAmt = 0;
@@ -249,31 +276,38 @@ export function createMoodFx(opts) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const s = Math.min(5, Math.max(1, strength || 1));
-    const climaxBoost = climaxPhase === 'veil' ? 1.65 : 1;
-    const len = (55 + s * 28 + Math.random() * 70) * climaxBoost;
+    const climaxBoost = climaxPhase === 'veil' ? 1.55 : 1;
+    const len = (48 + s * 22 + Math.random() * 55) * climaxBoost;
     const x = rand(w * 0.04, w * 0.92);
     const y = rand(h * 0.06, h * 0.92);
     const angle = rand(-Math.PI, Math.PI);
     const particles = [];
-    const n = Math.min(28, Math.max(12, Math.floor((14 + s * 4) * climaxBoost)));
+    const cap = climaxPhase === 'veil' ? MAX_CLIMAX_PARTICLES : MAX_PARTICLES;
+    const n = Math.min(cap, Math.max(8, Math.floor((10 + s * 2) * (climaxBoost > 1 ? 1.2 : 1))));
     for (let i = 0; i < n; i++) {
       const t = n === 1 ? 0 : i / (n - 1);
-      const jitter = rand(-6, 6) * climaxBoost;
+      const jitter = rand(-5, 5) * climaxBoost;
       particles.push({
         x: x + Math.cos(angle) * len * t + Math.cos(angle + Math.PI / 2) * jitter,
         y: y + Math.sin(angle) * len * t + Math.sin(angle + Math.PI / 2) * jitter,
-        r: rand(1.8, 4.2 + s * 0.35) * (climaxBoost > 1 ? 1.25 : 1),
+        r: rand(1.6, 3.6 + s * 0.3) * (climaxBoost > 1 ? 1.2 : 1),
         a: rand(0.6, 0.98),
       });
     }
     scars.push({ particles, bleed: intensity.bleed || climaxPhase === 'veil' });
+    ensureAnim();
+  }
+
+  function releaseTearEl(el) {
+    if (!el) return;
+    if (el.parentNode) el.parentNode.removeChild(el);
+    el.style.cssText = '';
+    el.className = 'fx-tear';
+    if (tearPool.length < MAX_TEARS) tearPool.push(el);
   }
 
   function clearTears() {
-    for (let i = 0; i < tears.length; i++) {
-      const t = tears[i];
-      if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
-    }
+    for (let i = 0; i < tears.length; i++) releaseTearEl(tears[i].el);
     tears = [];
   }
 
@@ -281,10 +315,10 @@ export function createMoodFx(opts) {
     if (!tearHost || fxFrozen || tears.length >= Math.min(MAX_TEARS, intensity.tearMax || 0)) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const el = document.createElement('div');
+    const el = tearPool.pop() || document.createElement('div');
     el.className = 'fx-tear';
-    const bandH = rand(18, 72);
-    const bandW = rand(w * 0.18, w * 0.55);
+    const bandH = rand(18, 64);
+    const bandW = rand(w * 0.18, w * 0.5);
     const left = rand(0, Math.max(8, w - bandW));
     const top = rand(0, Math.max(8, h - bandH));
     el.style.width = bandW + 'px';
@@ -304,6 +338,7 @@ export function createMoodFx(opts) {
       life: fast ? rand(18, 40) : rand(40, 110),
       returning: false,
     });
+    ensureAnim();
   }
 
   function tickTears() {
@@ -331,10 +366,10 @@ export function createMoodFx(opts) {
       t.dy += (t.targetDy - t.dy) * 0.22;
       if (t.el) t.el.style.transform = 'translate(' + t.dx + 'px,' + t.dy + 'px)';
       if (t.returning && Math.abs(t.dx) < 0.4 && Math.abs(t.dy) < 0.4 && t.life <= 0) {
-        if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
+        releaseTearEl(t.el);
         tears.splice(i, 1);
       } else if (t.life < -20) {
-        if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
+        releaseTearEl(t.el);
         tears.splice(i, 1);
       }
     }
@@ -344,6 +379,14 @@ export function createMoodFx(opts) {
     if (!scarCtx || !scarCanvas) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
+    if (!scars.length && !drips.length) {
+      if (scarDirty) {
+        scarCtx.clearRect(0, 0, w, h);
+        scarDirty = false;
+      }
+      return;
+    }
+    scarDirty = true;
     scarCtx.clearRect(0, 0, w, h);
     const bleeding = intensity.bleed || climaxPhase === 'veil';
     // At most one new drip per frame — avoids drip forkbomb
@@ -390,6 +433,9 @@ export function createMoodFx(opts) {
 
   function spawnFloat(kind) {
     if (!floatHost) return;
+    while (floatHost.children.length >= MAX_FLOATS) {
+      floatHost.removeChild(floatHost.firstChild);
+    }
     const el = document.createElement('div');
     el.className = 'fx-float' + (kind === 'smile' ? ' smile' : '');
     el.textContent = kind === 'smile'
@@ -399,10 +445,11 @@ export function createMoodFx(opts) {
     el.style.top = rand(8, 85) + '%';
     el.style.setProperty('--dx', rand(-80, 80) + 'px');
     el.style.setProperty('--dy', rand(-100, 60) + 'px');
-    el.style.animationDuration = (fast ? 0.6 : rand(2.2, 4.5)) + 's';
+    el.style.animationDuration = (fast ? 0.5 : rand(1.6, 3.2)) + 's';
     floatHost.appendChild(el);
-    const ttl = fast ? 700 : 4500;
+    const ttl = fast ? 550 : 2800;
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, ttl);
+    ensureAnim();
   }
 
   function spawnPopup() {
@@ -419,7 +466,7 @@ export function createMoodFx(opts) {
     ]));
     for (let i = 0; i < track.length; i++) evolveGlyph(track[i], Math.min(ratio, 0.25));
     const body = document.createElement('div');
-    body.innerHTML = renderGlyphHtml(track);
+    body.textContent = trackToText(track);
     el.appendChild(body);
     const close = document.createElement('button');
     close.type = 'button';
@@ -478,9 +525,9 @@ export function createMoodFx(opts) {
           return;
         }
         if (Math.random() < (ratio < 0.2 ? 0.65 : 0.4)) spawnPopup();
-        popupTimer = setTimeout(loop, fast ? 600 : rand(2800, 6500));
+        popupTimer = setTimeout(loop, fast ? 800 : rand(4200, 9000));
       };
-      popupTimer = setTimeout(loop, fast ? 400 : 2000);
+      popupTimer = setTimeout(loop, fast ? 600 : 3200);
     }
     if (intensity.smiles && !smileTimer) {
       const loop = () => {
@@ -511,6 +558,7 @@ export function createMoodFx(opts) {
       };
       invertTimer = setTimeout(loop, 1000);
     }
+    ensureAnim();
   }
 
   function glyphsActive() {
@@ -527,12 +575,41 @@ export function createMoodFx(opts) {
       const track = node._fxTrack;
       if (!track) return;
       for (let i = 0; i < track.length; i++) evolveGlyph(track[i], ratio);
-      if (node.dataset.fxMode === 'html') {
-        node.innerHTML = renderGlyphHtml(track);
-      } else {
-        node.textContent = track.map((g) => g.shown).join('');
-      }
+      node.textContent = trackToText(track);
     });
+  }
+
+  function pruneGlyphNodes() {
+    if (glyphNodes.size <= MAX_GLYPH_NODES) return;
+    const stale = [];
+    glyphNodes.forEach((node) => {
+      if (!node.isConnected) stale.push(node);
+    });
+    for (let i = 0; i < stale.length; i++) {
+      const node = stale[i];
+      node._fxTrack = null;
+      glyphNodes.delete(node);
+    }
+    if (glyphNodes.size <= MAX_GLYPH_NODES) return;
+    const ordered = Array.from(glyphNodes);
+    const drop = ordered.length - MAX_GLYPH_NODES;
+    for (let i = 0; i < drop; i++) {
+      const node = ordered[i];
+      if (node._fxTrack) node.textContent = trackToText(node._fxTrack);
+      node._fxTrack = null;
+      delete node.dataset.fxMode;
+      glyphNodes.delete(node);
+    }
+  }
+
+  /** Freeze a live glyph node to static text (keeps current/base display). */
+  function freezeGlyph(el) {
+    if (!el) return;
+    const track = el._fxTrack;
+    if (track) el.textContent = trackToText(track);
+    el._fxTrack = null;
+    delete el.dataset.fxMode;
+    glyphNodes.delete(el);
   }
 
   function bindGlyph(el, text, mode) {
@@ -541,21 +618,16 @@ export function createMoodFx(opts) {
     if (!glyphsActive()) {
       el.textContent = raw;
       el._fxTrack = null;
+      delete el.dataset.fxMode;
       glyphNodes.delete(el);
       return;
     }
     el._fxTrack = createGlyphTrack(raw);
-    el.dataset.fxMode = mode || 'text';
-    if (mode === 'html') el.innerHTML = renderGlyphHtml(el._fxTrack);
-    else el.textContent = el._fxTrack.map((g) => g.shown).join('');
+    el.dataset.fxMode = 'text';
+    el.textContent = trackToText(el._fxTrack);
     glyphNodes.add(el);
-    if (glyphNodes.size > 96) {
-      const stale = [];
-      glyphNodes.forEach((node) => {
-        if (!node.isConnected) stale.push(node);
-      });
-      for (let i = 0; i < stale.length; i++) glyphNodes.delete(stale[i]);
-    }
+    pruneGlyphNodes();
+    ensureAnim();
   }
 
   /** One-shot cook for lines that are not live-tracked. */
@@ -566,7 +638,7 @@ export function createMoodFx(opts) {
     for (let p = 0; p < passes; p++) {
       for (let i = 0; i < track.length; i++) evolveGlyph(track[i], ratio);
     }
-    const out = track.map((g) => g.shown).join('');
+    const out = trackToText(track);
     const glitched = out !== String(text);
     return { text: out, glitched };
   }
@@ -787,7 +859,11 @@ export function createMoodFx(opts) {
       climaxEl.className = 'fx-layer active black';
       climaxEl.textContent = '';
     }
-    await sleep(fast ? 400 : 3000);
+    await sleep(fast ? 280 : 1600);
+    if (myGen !== climaxGen) return;
+
+    climaxPhase = 'hold';
+    await waitForContinue(myGen);
     if (myGen !== climaxGen) return;
 
     if (climaxEl) {
@@ -801,6 +877,47 @@ export function createMoodFx(opts) {
     if (typeof opts.onClimaxDone === 'function') opts.onClimaxDone();
   }
 
+  /** Soft black hold: blink prompt until click / key, or short auto-advance in fast mode. */
+  function waitForContinue(myGen) {
+    return new Promise((resolve) => {
+      if (!climaxEl || myGen !== climaxGen) {
+        resolve();
+        return;
+      }
+      climaxEl.className = 'fx-layer active black hold';
+      climaxEl.innerHTML =
+        '<div class="fx-continue" role="button" tabindex="0">'
+        + '<span class="fx-continue-mark" aria-hidden="true"></span>'
+        + '<span class="fx-continue-label">点击继续</span>'
+        + '</div>';
+
+      let settled = false;
+      let autoTimer = 0;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (continueAbort === finish) continueAbort = null;
+        climaxEl.removeEventListener('click', onPointer);
+        window.removeEventListener('keydown', onKey);
+        if (autoTimer) clearTimeout(autoTimer);
+        resolve();
+      };
+      const onPointer = () => finish();
+      const onKey = (e) => {
+        const k = e.key;
+        if (k === 'Enter' || k === ' ' || k === 'Escape' || k === 'Spacebar') {
+          e.preventDefault();
+          finish();
+        }
+      };
+      continueAbort = finish;
+      climaxEl.addEventListener('click', onPointer);
+      window.addEventListener('keydown', onKey);
+      // fast/lab: don't hang headless tests; normal play waits on the user
+      autoTimer = setTimeout(finish, fast ? 700 : 120000);
+    });
+  }
+
   function maybeStartClimax() {
     if (fxFrozen || climaxDone || climaxPromise) return climaxPromise || null;
     if (mood > 0) return null;
@@ -810,12 +927,14 @@ export function createMoodFx(opts) {
       climaxStarted = false;
       if (typeof opts.onClimaxDone === 'function') opts.onClimaxDone();
     });
+    ensureAnim();
     return climaxPromise;
   }
 
   /** Wipe all distortion after climax settlement (and keep frozen until reset). */
   function clearEffects() {
     climaxGen++;
+    if (continueAbort) continueAbort();
     fxFrozen = true;
     climaxStarted = false;
     climaxDone = true;
@@ -845,6 +964,7 @@ export function createMoodFx(opts) {
     setTier('ok');
     appEl.classList.remove('fx-shake', 'fx-chroma');
     applyCssVars();
+    pauseAnim();
   }
 
   function restoreAllGlyphs() {
@@ -868,8 +988,7 @@ export function createMoodFx(opts) {
         track[i].state = 'normal';
         track[i].shown = track[i].base;
       }
-      if (node.dataset.fxMode === 'html') node.innerHTML = renderGlyphHtml(track);
-      else node.textContent = track.map((g) => g.shown).join('');
+      node.textContent = trackToText(track);
     });
   }
 
@@ -924,6 +1043,7 @@ export function createMoodFx(opts) {
 
     syncVisualsToMood();
     scheduleAmbient();
+    ensureAnim();
 
     if (mood <= 0) maybeStartClimax();
   }
@@ -931,7 +1051,9 @@ export function createMoodFx(opts) {
   function loop(now) {
     if (!running) return;
     if (!fxFrozen) {
-      radarPhase += 0.045 + (1 - ratio) * 0.08;
+      if (intensity.radarJitter > 0) {
+        radarPhase += 0.045 + (1 - ratio) * 0.08;
+      }
       if (now - lastTick > (ratio < 0.3 ? 180 : 320)) {
         lastTick = now;
         tickGlyphs();
@@ -943,22 +1065,37 @@ export function createMoodFx(opts) {
     }
     drawScars();
     if (climaxPhase === 'veil') applyCssVars();
+    if (onAnimFrame) onAnimFrame();
+    if (!needsAnim()) {
+      pauseAnim();
+      return;
+    }
     raf = requestAnimationFrame(loop);
+  }
+
+  function pauseAnim() {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
   }
 
   function start() {
     if (running) return;
     running = true;
     resizeScar();
-    window.addEventListener('resize', resizeScar);
+    if (!resizeBound) {
+      window.addEventListener('resize', resizeScar);
+      resizeBound = true;
+    }
     raf = requestAnimationFrame(loop);
   }
 
   function stop() {
-    running = false;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    window.removeEventListener('resize', resizeScar);
+    pauseAnim();
+    if (resizeBound) {
+      window.removeEventListener('resize', resizeScar);
+      resizeBound = false;
+    }
     clearInterferenceUi();
     if (invertTimer) {
       clearTimeout(invertTimer);
@@ -969,6 +1106,7 @@ export function createMoodFx(opts) {
   function reset() {
     stop();
     climaxGen++;
+    if (continueAbort) continueAbort();
     fxFrozen = false;
     scars = [];
     drips = [];
@@ -999,7 +1137,6 @@ export function createMoodFx(opts) {
     setTier('ok');
     appEl.classList.remove('fx-shake', 'fx-chroma');
     applyCssVars();
-    start();
   }
 
   /** Visual-only radar distortion params (real subject values stay untouched). */
@@ -1048,15 +1185,16 @@ export function createMoodFx(opts) {
       }
     }
     applyCssVars();
+    ensureAnim();
   }
 
-  start();
   applyCssVars();
 
   return {
     update,
     cookText,
     bindGlyph,
+    freezeGlyph,
     glyphsActive,
     restoreAllGlyphs,
     syncVisualsToMood,
