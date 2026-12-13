@@ -1415,13 +1415,13 @@ public class mainline {
         }
     }
 
-    /* 遗忘机制：每天随机三个科目熟练度-1，不给玩家显示；熟练度最低到0 */
+    /* 遗忘机制：每天随机一个科目熟练度-1，不给玩家显示；熟练度最低到0 */
     public static void forget(player character){
         int size=character.getSubjectexpSize();
         if(size<=0){
             return;
         }
-        int count=Math.min(3, size);
+        int count=Math.min(1, size);
         ArrayList<Integer> idx=new ArrayList<Integer>();
         for(int i=0; i<size; i++){
             idx.add(i);

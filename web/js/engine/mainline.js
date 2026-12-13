@@ -1020,7 +1020,7 @@ export function schedule(semester) {
 export function forget(character) {
   const size = character.getSubjectexpSize();
   if (size <= 0) return;
-  const count = Math.min(3, size);
+  const count = Math.min(1, size);
   const idx = [];
   for (let i = 0; i < size; i++) idx.push(i);
   for (let i = 0; i < count; i++) {
