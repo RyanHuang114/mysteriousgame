@@ -1,6 +1,12 @@
 /* Plain state entities ported 1:1 from the Java classes. */
 
 import { random } from './rng.js';
+import {
+  RELATION_STAGES,
+  NAME_POOL,
+  pickWeightedGender,
+  pickTags,
+} from './systems/socialCatalog.js';
 
 export class Contest {
   constructor(name = '', subject = '', difficulty = 0.0, month = 0, team = false, condition = '', conditionparam = '') {
@@ -73,7 +79,9 @@ export class Classmate {
     this.name_ = name;
     this.gender_ = gender;
     this.favorability_ = 5;
-    this.relation_ = '';
+    this.relation_ = RELATION_STAGES[0];
+    this.tags_ = [];
+    this.lastInteractDay_ = 0;
   }
   getName() {
     return this.name_;
@@ -81,36 +89,54 @@ export class Classmate {
   getGender() {
     return this.gender_;
   }
+  setGender(v) {
+    this.gender_ = v;
+  }
   getFavorability() {
     return this.favorability_;
   }
   setFavorability(v) {
     if (v > MAX_FAVORABILITY) v = MAX_FAVORABILITY;
+    if (v < 0) v = 0;
     this.favorability_ = v;
   }
   getRelation() {
-    return this.relation_;
+    return this.relation_ || RELATION_STAGES[0];
   }
   setRelation(v) {
     this.relation_ = v;
   }
+  getTags() {
+    return this.tags_ || [];
+  }
+  setTags(v) {
+    this.tags_ = Array.isArray(v) ? v.slice() : [];
+  }
+  getLastInteractDay() {
+    return this.lastInteractDay_ || 0;
+  }
+  setLastInteractDay(v) {
+    this.lastInteractDay_ = v || 0;
+  }
 }
 
-/* static makeClassmates is installed by player.js to avoid an import cycle:
- * classmate generation only needs rng + Collections.shuffle. */
 export function makeClassmates(shuffleFn) {
-  const poolNames = [
-    '求子春', '蒋睿', '真菌', '张亿元', '王超',
-    '埃斯皮', '刘恬蔼', '千里眼', '竹子天', '李哥', '损刑智',
-    'Soviet Superman', '洪蜻蜓',
-  ];
-  const pool = poolNames.slice();
+  const pool = NAME_POOL.length
+    ? NAME_POOL.map((e) => ({ name: e.name, gender: e.gender, tags: e.tags }))
+    : [
+      { name: '求子春' }, { name: '蒋睿' }, { name: '真菌' }, { name: '张亿元' },
+      { name: '王超' }, { name: '埃斯皮' }, { name: '刘恬蔼' }, { name: '千里眼' },
+    ];
   shuffleFn(pool);
   const list = [];
   const count = Math.min(8, pool.length);
   for (let i = 0; i < count; i++) {
-    const gender = random() < 0.5 ? '男' : '女';
-    list.push(new Classmate(pool[i], gender));
+    const entry = pool[i];
+    const gender = entry.gender || pickWeightedGender();
+    const cm = new Classmate(entry.name, gender);
+    cm.setTags(pickTags(entry.tags, entry.tags && entry.tags.length > 1 ? entry.tags.length : 1 + (random() < 0.3 ? 1 : 0)));
+    cm.setRelation(RELATION_STAGES[0]);
+    list.push(cm);
   }
   return list;
 }

@@ -43,6 +43,7 @@ const meterLiveEl = document.getElementById('meterLive');
 const meterMoodEl = document.getElementById('meterMood');
 const radarEl = document.getElementById('radar');
 const dueListEl = document.getElementById('duelist');
+const socialListEl = document.getElementById('sociallist');
 
 let climaxHold = false;
 let climaxBuffer = [];
@@ -426,6 +427,30 @@ function renderDues(dues) {
   }
 }
 
+function renderSocial(classmates) {
+  if (!socialListEl) return;
+  socialListEl.innerHTML = '';
+  if (!classmates || !classmates.length) return;
+  for (let i = 0; i < classmates.length; i++) {
+    const c = classmates[i];
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'social-name';
+    name.textContent = maybeGlitchText(c.name || '？').text;
+    const favor = document.createElement('span');
+    favor.className = 'social-favor';
+    favor.textContent = String(c.favor ?? 0);
+    const meta = document.createElement('span');
+    meta.className = 'social-meta';
+    const tagStr = (c.tags && c.tags.length) ? ' · ' + c.tags.join('/') : '';
+    meta.textContent = (c.gender || '？') + ' · ' + (c.relation || '陌生') + tagStr;
+    li.appendChild(name);
+    li.appendChild(favor);
+    li.appendChild(meta);
+    socialListEl.appendChild(li);
+  }
+}
+
 function renderStatusBar(snap) {
   if (!snap || !statusBarEl) return;
   lastHud = snap;
@@ -461,6 +486,7 @@ function renderStatusBar(snap) {
   paintStatus(statusMoneyEl, '金钱 ' + (snap.money ?? '—'));
   drawRadar(snap.subjects || []);
   renderDues(snap.dues || []);
+  renderSocial(snap.classmates || []);
 }
 
 function paintCleanStatusFromHud(snap) {
@@ -480,6 +506,7 @@ function paintCleanStatusFromHud(snap) {
   meterLiveEl.style.width = pct(snap.live, snap.liveMax) + '%';
   meterMoodEl.style.width = pct(Math.max(0, snap.mood), snap.moodMax) + '%';
   drawRadar(snap.subjects || []);
+  renderSocial(snap.classmates || []);
   // dues: rewrite clean labels
   if (dueListEl && snap.dues) {
     dueListEl.innerHTML = '';
@@ -548,6 +575,7 @@ io.clear = () => {
     ctx.clearRect(0, 0, radarEl.width, radarEl.height);
   }
   if (dueListEl) dueListEl.innerHTML = '';
+  if (socialListEl) socialListEl.innerHTML = '';
   if (moodFx) moodFx.reset();
   if (moodLab) moodLab.refresh();
 };

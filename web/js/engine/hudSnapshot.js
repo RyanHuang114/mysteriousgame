@@ -4,6 +4,7 @@ import { dailyenergy } from './systems/academicsSystem.js';
 import { satdates } from './systems/standardizedSystem.js';
 import { isexamday, isexamresultday } from './systems/calendarSystem.js';
 import { activation } from './softField.js';
+import { RELATION_STAGES } from './systems/socialCatalog.js';
 
 const SUBJECT_AXES = ['英语', '数学', '物理', '化学', '生物', '历史', '地理', '政治', '体育', '语文', '计算机', '经济'];
 
@@ -106,6 +107,36 @@ function subjectAxes(character) {
   return axes;
 }
 
+function classmatesHudRows(character) {
+  if (!character || !character.getClassmates) return [];
+  let list;
+  try {
+    list = character.getClassmates();
+  } catch (e) {
+    return [];
+  }
+  const rows = [];
+  for (let i = 0; i < list.length; i++) {
+    const cm = list[i];
+    const rel = (cm.getRelation && cm.getRelation()) || RELATION_STAGES[0];
+    const tags = (cm.getTags && cm.getTags()) || cm.tags_ || [];
+    rows.push({
+      name: cm.getName ? cm.getName() : '？',
+      gender: (cm.getGender && cm.getGender()) || '？',
+      relation: rel || RELATION_STAGES[0],
+      favor: cm.getFavorability ? cm.getFavorability() : 0,
+      tags: tags.slice(0, 2),
+    });
+  }
+  rows.sort((a, b) => {
+    const ia = RELATION_STAGES.indexOf(a.relation);
+    const ib = RELATION_STAGES.indexOf(b.relation);
+    if (ib !== ia) return ib - ia;
+    return b.favor - a.favor;
+  });
+  return rows;
+}
+
 export function buildHudSnapshot(character, clock) {
   const energyDaily = dailyenergy(character.getLive());
   const a = activation(character, 'daily');
@@ -127,6 +158,7 @@ export function buildHudSnapshot(character, clock) {
     energyDaily,
     subjects: subjectAxes(character),
     dues: collectDues(character, clock),
+    classmates: classmatesHudRows(character),
     tension: a,
   };
 }

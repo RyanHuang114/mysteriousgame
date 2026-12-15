@@ -95,6 +95,9 @@ export class player {
     this.rdphase = false;
     this.applydone = false;
     this.suddendeath = false;
+    this.socialDayKey = 0;
+    this.socialActionsToday = 0;
+    this.gossipCount = 0;
 
     this.initRandomStats();
   }
@@ -550,6 +553,14 @@ export class player {
   }
   getClassmates() {
     if (this.classmates === null) this.classmates = makeClassmates(shuffle);
+    // Lazy-normalize legacy saves (empty relation / missing tags)
+    for (let i = 0; i < this.classmates.length; i++) {
+      const cm = this.classmates[i];
+      if (!cm) continue;
+      if (!cm.relation_ || cm.relation_ === '') cm.relation_ = '陌生';
+      if (!Array.isArray(cm.tags_)) cm.tags_ = [];
+      if (typeof cm.lastInteractDay_ !== 'number') cm.lastInteractDay_ = 0;
+    }
     return this.classmates;
   }
   getActivitystates() {

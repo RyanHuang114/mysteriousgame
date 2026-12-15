@@ -50,6 +50,34 @@ export function check(character) {
   if (character.getSocialexp() >= 100 && !has(character, '社交达人')) {
     unlock(character, '社交达人');
   }
+
+  /* Social seasoning */
+  const classmates = character.getClassmates ? character.getClassmates() : [];
+  let dating = 0;
+  let quirkyDating = 0;
+  let allKnown = classmates.length > 0;
+  for (let i = 0; i < classmates.length; i++) {
+    const cm = classmates[i];
+    const rel = cm.getRelation ? cm.getRelation() : '';
+    const g = cm.getGender ? cm.getGender() : '';
+    if (rel === '交往') {
+      dating++;
+      if (g && g !== '男' && g !== '女') quirkyDating++;
+    }
+    if (!rel || rel === '陌生' || rel === '') allKnown = false;
+  }
+  if (dating >= 1 && !has(character, '第一次认真')) {
+    unlock(character, '第一次认真');
+  }
+  if (quirkyDating >= 1 && !has(character, '标签之外')) {
+    unlock(character, '标签之外');
+  }
+  if (allKnown && !has(character, '全员认识')) {
+    unlock(character, '全员认识');
+  }
+  if ((character.gossipCount || 0) >= 8 && !has(character, '八卦雷达')) {
+    unlock(character, '八卦雷达');
+  }
   if (character.getTeachercred() >= 100 && !has(character, '教师之友')) {
     unlock(character, '教师之友');
   }

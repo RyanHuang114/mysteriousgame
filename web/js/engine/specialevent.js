@@ -4,6 +4,8 @@ import { main } from './main.js';
 import * as mainline from './mainline.js';
 import { random } from './rng.js';
 import { Question, Conflict, SchoolActivity, SchoolActivityState, Classmate } from './entities.js';
+import * as social from './systems/socialSystem.js';
+import { refreshHud } from './hudPush.js';
 
 /* ==================== 问题列表 ==================== */
 export const questions = [];
@@ -167,6 +169,10 @@ export async function daily(character) {
   if (random() < 1.0 / 16.0) {
     eventInspiration(character);
   }
+
+  /* 社交调味：八卦 / NPC来找 / 主动找人 */
+  await social.daily(character);
+  refreshHud(character);
 }
 
 /* ==================== 无选择事件 ==================== */
@@ -257,6 +263,8 @@ export async function eventClassmateQuestion(character) {
       character.setSocialexp(character.getSocialexp() + 2);
       character.setSubjectexp(sidx, character.getSubjectexp(sidx) + 2);
       cm.setFavorability(cm.getFavorability() + 2);
+      social.markInteract(cm);
+      social.tryAdvanceRelation(cm);
     } else {
       main.print('你拒绝了' + cm.getName() + '的问题，好感度-1');
       character.setSocialexp(character.getSocialexp() - 2);
@@ -275,6 +283,8 @@ export async function eventClassmateQuestion(character) {
         character.setSocialexp(character.getSocialexp() + 5);
         character.setSubjectexp(sidx, character.getSubjectexp(sidx) + 3);
         cm.setFavorability(cm.getFavorability() + 5);
+        social.markInteract(cm);
+        social.tryAdvanceRelation(cm);
       } else {
         main.print('非常不幸，你答错了这个问题，社交经验+1');
         character.setSocialexp(character.getSocialexp() + 1);
