@@ -43,7 +43,15 @@ const meterLiveEl = document.getElementById('meterLive');
 const meterMoodEl = document.getElementById('meterMood');
 const radarEl = document.getElementById('radar');
 const dueListEl = document.getElementById('duelist');
-const socialListEl = document.getElementById('sociallist');
+const classmatesBtn = document.getElementById('classmatesBtn');
+const socialModal = document.getElementById('socialModal');
+const socialRosterEl = document.getElementById('socialRoster');
+const socialDetailEl = document.getElementById('socialDetail');
+const socialDetailNameEl = document.getElementById('socialDetailName');
+const socialDetailMetaEl = document.getElementById('socialDetailMeta');
+const socialDetailNoteEl = document.getElementById('socialDetailNote');
+let classmatesCache = [];
+let socialSelectedIdx = -1;
 
 let climaxHold = false;
 let climaxBuffer = [];
@@ -140,9 +148,14 @@ function pushBrief(summary) {
   const div = document.createElement('div');
   div.className = 'brief-item';
   div.dataset.raw = summary;
-  const cooked = maybeGlitchText(summary);
-  div.textContent = cooked.text;
-  if (cooked.glitched) div.classList.add('glitch');
+  if (canDistort() && moodFx && moodFx.bindGlyph) {
+    moodFx.bindGlyph(div, summary, 'text');
+    div.classList.add('glitch');
+  } else {
+    const cooked = maybeGlitchText(summary);
+    div.textContent = cooked.text;
+    if (cooked.glitched) div.classList.add('glitch');
+  }
   briefEl.appendChild(div);
   while (briefEl.children.length > MAX_BRIEF) {
     briefEl.removeChild(briefEl.firstChild);
@@ -165,9 +178,13 @@ function rebuildTextsForMood() {
       const raw = div.dataset.raw || div.textContent || '';
       div.dataset.raw = raw;
       div.classList.remove('glitch');
-      const cooked = maybeGlitchText(raw);
-      div.textContent = canDistort() ? cooked.text : raw;
-      if (canDistort() && cooked.glitched) div.classList.add('glitch');
+      if (canDistort() && moodFx && moodFx.bindGlyph) {
+        moodFx.bindGlyph(div, raw, 'text');
+        div.classList.add('glitch');
+      } else {
+        if (moodFx && moodFx.freezeGlyph) moodFx.freezeGlyph(div);
+        div.textContent = raw;
+      }
     }
   }
   if (currentRequest && pendingResolve) renderChoices(currentRequest);
@@ -419,24 +436,97 @@ function renderDues(dues) {
     const when = document.createElement('span');
     when.className = 'when';
     const label = document.createElement('span');
-    when.textContent = maybeGlitchText(dues[i].when).text;
-    label.textContent = maybeGlitchText(dues[i].label).text;
+    const whenRaw = String(dues[i].when ?? '');
+    const labelRaw = String(dues[i].label ?? '');
+    if (canDistort() && moodFx && moodFx.bindGlyph) {
+      moodFx.bindGlyph(when, whenRaw, 'text');
+      moodFx.bindGlyph(label, labelRaw, 'text');
+    } else {
+      when.textContent = whenRaw;
+      label.textContent = labelRaw;
+    }
     li.appendChild(when);
     li.appendChild(label);
     dueListEl.appendChild(li);
   }
 }
 
-function renderSocial(classmates) {
-  if (!socialListEl) return;
-  socialListEl.innerHTML = '';
-  if (!classmates || !classmates.length) return;
-  for (let i = 0; i < classmates.length; i++) {
-    const c = classmates[i];
+function relationNote(c) {
+  const rel = c.relation || '陌生';
+  if (rel === '陌生') return '几乎还没对上过话。名字记不牢。';
+  if (rel === '认识') return '能认出彼此。偶尔点头。';
+  if (rel === '朋友') return '会互相照应。心情不好时偶尔想到对方。';
+  if (rel === '好友') return '可以交底。走廊里会停一下。';
+  if (rel === '暧昧') return '说话时多停半拍。记忆有些发黏。';
+  if (rel === '交往') return '靠近时呼吸会乱。不想弄丢。';
+  return '关系说不清——像隔着一层雾。';
+}
+
+function paintSocialDetail(idx) {
+  if (!socialDetailEl) return;
+  const c = classmatesCache[idx];
+  if (!c) {
+    socialDetailEl.hidden = true;
+    return;
+  }
+  socialSelectedIdx = idx;
+  socialDetailEl.hidden = false;
+  if (socialDetailNameEl) socialDetailNameEl.textContent = c.name || '？';
+  if (socialDetailMetaEl) {
+    socialDetailMetaEl.innerHTML = '';
+    const rows = [
+      ['性别', c.gender || '？'],
+      ['关系', c.relation || '陌生'],
+      ['好感', String(c.favor ?? 0)],
+      ['标签', (c.tags && c.tags.length) ? c.tags.join(' / ') : '—'],
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      const dt = document.createElement('dt');
+      dt.textContent = rows[i][0];
+      const dd = document.createElement('dd');
+      if (canDistort() && moodFx && moodFx.bindGlyph && i === 1) {
+        moodFx.bindGlyph(dd, rows[i][1], 'text');
+      } else {
+        dd.textContent = rows[i][1];
+      }
+      socialDetailMetaEl.appendChild(dt);
+      socialDetailMetaEl.appendChild(dd);
+    }
+  }
+  if (socialDetailNoteEl) {
+    const note = relationNote(c);
+    if (canDistort() && moodFx && moodFx.bindGlyph) {
+      moodFx.bindGlyph(socialDetailNoteEl, note, 'text');
+    } else {
+      socialDetailNoteEl.textContent = note;
+    }
+  }
+  if (socialRosterEl) {
+    const buttons = socialRosterEl.querySelectorAll('button');
+    for (let i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-current', i === idx ? 'true' : 'false');
+    }
+  }
+}
+
+function renderSocialRoster(classmates) {
+  classmatesCache = Array.isArray(classmates) ? classmates.slice() : [];
+  if (classmatesBtn) {
+    classmatesBtn.hidden = !(classmatesCache.length > 0);
+    classmatesBtn.textContent = classmatesCache.length
+      ? ('同学档案（' + classmatesCache.length + '）')
+      : '同学档案';
+  }
+  if (!socialRosterEl) return;
+  socialRosterEl.innerHTML = '';
+  for (let i = 0; i < classmatesCache.length; i++) {
+    const c = classmatesCache[i];
     const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
     const name = document.createElement('span');
     name.className = 'social-name';
-    name.textContent = maybeGlitchText(c.name || '？').text;
+    name.textContent = c.name || '？';
     const favor = document.createElement('span');
     favor.className = 'social-favor';
     favor.textContent = String(c.favor ?? 0);
@@ -444,11 +534,33 @@ function renderSocial(classmates) {
     meta.className = 'social-meta';
     const tagStr = (c.tags && c.tags.length) ? ' · ' + c.tags.join('/') : '';
     meta.textContent = (c.gender || '？') + ' · ' + (c.relation || '陌生') + tagStr;
-    li.appendChild(name);
-    li.appendChild(favor);
-    li.appendChild(meta);
-    socialListEl.appendChild(li);
+    btn.appendChild(name);
+    btn.appendChild(favor);
+    btn.appendChild(meta);
+    btn.addEventListener('click', () => paintSocialDetail(i));
+    li.appendChild(btn);
+    socialRosterEl.appendChild(li);
   }
+  if (socialSelectedIdx >= 0 && socialSelectedIdx < classmatesCache.length) {
+    paintSocialDetail(socialSelectedIdx);
+  } else if (socialDetailEl) {
+    socialDetailEl.hidden = true;
+    socialSelectedIdx = -1;
+  }
+}
+
+function openSocialModal() {
+  if (!socialModal) return;
+  renderSocialRoster(classmatesCache);
+  socialModal.hidden = false;
+  socialModal.setAttribute('aria-hidden', 'false');
+  if (classmatesCache.length && socialSelectedIdx < 0) paintSocialDetail(0);
+}
+
+function closeSocialModal() {
+  if (!socialModal) return;
+  socialModal.hidden = true;
+  socialModal.setAttribute('aria-hidden', 'true');
 }
 
 function renderStatusBar(snap) {
@@ -460,7 +572,13 @@ function renderStatusBar(snap) {
     + ' · ' + (snap.grade || '') + '年级第' + (snap.semester || '') + '学期';
   const paintStatus = (el, value) => {
     if (!el) return;
-    el.textContent = maybeGlitchText(value).text;
+    const raw = String(value ?? '');
+    // Live glyph flicker on HUD when mood is low (dynamic, not one-shot)
+    if (canDistort() && moodFx && moodFx.bindGlyph) {
+      moodFx.bindGlyph(el, raw, 'text');
+    } else {
+      el.textContent = raw;
+    }
   };
   // Update moodFx first so glyphsActive reflects the new ratio
   if (moodFx) moodFx.update(snap.mood, snap.moodMax);
@@ -486,7 +604,7 @@ function renderStatusBar(snap) {
   paintStatus(statusMoneyEl, '金钱 ' + (snap.money ?? '—'));
   drawRadar(snap.subjects || []);
   renderDues(snap.dues || []);
-  renderSocial(snap.classmates || []);
+  renderSocialRoster(snap.classmates || []);
 }
 
 function paintCleanStatusFromHud(snap) {
@@ -506,7 +624,7 @@ function paintCleanStatusFromHud(snap) {
   meterLiveEl.style.width = pct(snap.live, snap.liveMax) + '%';
   meterMoodEl.style.width = pct(Math.max(0, snap.mood), snap.moodMax) + '%';
   drawRadar(snap.subjects || []);
-  renderSocial(snap.classmates || []);
+  renderSocialRoster(snap.classmates || []);
   // dues: rewrite clean labels
   if (dueListEl && snap.dues) {
     dueListEl.innerHTML = '';
@@ -575,7 +693,12 @@ io.clear = () => {
     ctx.clearRect(0, 0, radarEl.width, radarEl.height);
   }
   if (dueListEl) dueListEl.innerHTML = '';
-  if (socialListEl) socialListEl.innerHTML = '';
+  classmatesCache = [];
+  socialSelectedIdx = -1;
+  if (classmatesBtn) classmatesBtn.hidden = true;
+  if (socialRosterEl) socialRosterEl.innerHTML = '';
+  if (socialDetailEl) socialDetailEl.hidden = true;
+  closeSocialModal();
   if (moodFx) moodFx.reset();
   if (moodLab) moodLab.refresh();
 };
@@ -834,6 +957,21 @@ answerEl.addEventListener('keydown', (ev) => {
   }
 });
 
+if (classmatesBtn) {
+  classmatesBtn.addEventListener('click', () => openSocialModal());
+}
+if (socialModal) {
+  socialModal.addEventListener('click', (ev) => {
+    const t = ev.target;
+    if (t && t.closest && t.closest('[data-close-social]')) closeSocialModal();
+  });
+}
+window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && socialModal && !socialModal.hidden) {
+    closeSocialModal();
+  }
+});
+
 async function saveToFile() {
   let parsed;
   let pretty;
@@ -982,9 +1120,9 @@ reloadBtn.addEventListener('click', () => {
 });
 
 function applyLabMoodToUi(mood, moodMax) {
-  climaxHold = false;
-  climaxBuffer = [];
   if (mood > 0) {
+    climaxHold = false;
+    climaxBuffer = [];
     session.abortToResult = false;
     session.uiPrintedResult = false;
     suppressMoodGlitch = false;

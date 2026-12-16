@@ -118,7 +118,8 @@ export function createMoodLab(deps) {
       }
       if (act === 'clear-scars') {
         const fx = deps.getMoodFx && deps.getMoodFx();
-        if (fx && fx.rearmClimax) fx.rearmClimax(true);
+        if (fx && fx.clearScars) fx.clearScars();
+        else if (fx && fx.rearmClimax) fx.rearmClimax(true);
         setErr('');
         refreshReadout();
         return;
@@ -188,9 +189,13 @@ export function createMoodLab(deps) {
 
     const fx = deps.getMoodFx && deps.getMoodFx();
     if (fx && fx.rearmClimax) {
-      // Raising above zero after a climax: rearm so next zero can play again.
-      // Going to zero: rearm first so the sequence can start.
-      fx.rearmClimax(v > 0);
+      const climaxing = fx.isClimaxing && fx.isClimaxing();
+      // Never abort an in-flight climax (that skipped settlement).
+      // Only unfreeze after settlement, or re-arm so lab can force a fresh zero run.
+      if (!climaxing) {
+        const frozen = fx.isFrozen && fx.isFrozen();
+        if (frozen || v <= 0) fx.rearmClimax(false);
+      }
     }
 
     c.setMood(v);

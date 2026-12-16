@@ -68,8 +68,7 @@
           <div class="panel-heading">学科 / Due</div>
           <canvas id="radar" width="240" height="200"></canvas>
           <ul id="duelist"></ul>
-          <div class="panel-subheading">同学</div>
-          <ul id="sociallist"></ul>
+          <button id="classmatesBtn" type="button" class="secondary panel-action" hidden>同学档案</button>
         </section>
         <section id="briefboard" aria-label="简短记录">
           <div class="panel-heading">记录</div>
@@ -88,6 +87,24 @@
       <button id="sendBtn" type="button">发送</button>
     </section>
     <input id="loadFileInput" type="file" accept=".json,application/json" hidden>
+
+    <div id="socialModal" class="modal" hidden aria-hidden="true">
+      <div class="modal-backdrop" data-close-social></div>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="socialModalTitle">
+        <header class="modal-head">
+          <h2 id="socialModalTitle">同学档案</h2>
+          <button type="button" class="secondary modal-close" data-close-social aria-label="关闭">关闭</button>
+        </header>
+        <div class="modal-body social-modal-body">
+          <ul id="socialRoster" class="social-roster"></ul>
+          <article id="socialDetail" class="social-detail" hidden>
+            <h3 id="socialDetailName">—</h3>
+            <dl id="socialDetailMeta" class="social-detail-meta"></dl>
+            <p id="socialDetailNote" class="social-detail-note"></p>
+          </article>
+        </div>
+      </div>
+    </div>
 
     <footer id="footer">心情过低时界面会失真 · 存档请用本地 JSON</footer>
   </div>

@@ -7,6 +7,8 @@
   --fx-mosaic: 0;
   --fx-glitch: 0px;
   --fx-chroma: 0;
+  --fx-bw: 0;
+  --fx-distort: 0;
 }
 
 #fxRoot {
@@ -56,27 +58,53 @@
 .fx-tear {
   position: absolute;
   pointer-events: none;
-  border-top: 1px solid rgba(255, 80, 100, 0.35);
-  border-bottom: 1px solid rgba(80, 160, 255, 0.3);
-  background:
-    linear-gradient(90deg, rgba(255, 40, 60, 0.08), transparent 40%, rgba(40, 120, 255, 0.08));
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 90, 110, 0.45);
+  border-bottom: 1px solid rgba(90, 160, 255, 0.4);
+  background: transparent;
   box-shadow:
-    2px 0 0 rgba(255, 50, 70, 0.45),
-    -2px 0 0 rgba(60, 140, 255, 0.4);
-  mix-blend-mode: screen;
-  opacity: 0.85;
-  will-change: transform;
+    3px 0 0 rgba(255, 40, 60, 0.35),
+    -3px 0 0 rgba(50, 130, 255, 0.3);
+  opacity: 0.95;
+  will-change: contents;
 }
 
-.fx-tear::after {
-  content: '';
+/* Horizontal slice of live UI, shifted — the “pixel misalignment” look */
+.fx-tear.fx-displace {
+  mix-blend-mode: normal;
+  background: rgba(8, 10, 14, 0.15);
+}
+
+.fx-displace-clone {
+  position: absolute;
+  pointer-events: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  filter: contrast(1.05) saturate(1.15);
+  opacity: 0.92;
+}
+
+.fx-displace-clone * {
+  pointer-events: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+.fx-displace-chroma {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
+  pointer-events: none;
+  box-shadow:
+    inset 2px 0 0 rgba(255, 50, 70, 0.35),
+    inset -2px 0 0 rgba(60, 140, 255, 0.3);
+  background: linear-gradient(
     90deg,
-    transparent 0 3px,
-    rgba(255, 255, 255, 0.04) 3px 4px
+    rgba(255, 40, 60, 0.06),
+    transparent 35%,
+    transparent 65%,
+    rgba(40, 120, 255, 0.06)
   );
+  mix-blend-mode: screen;
 }
 
 #scarCanvas {
@@ -84,6 +112,8 @@
   width: 100%;
   height: 100%;
   display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 #fxFloatHost,
@@ -97,14 +127,20 @@
   pointer-events: none;
 }
 
+#fxPopupHost .fx-popup {
+  pointer-events: auto;
+}
+
 .fx-float {
   position: absolute;
-  color: rgba(255, 180, 180, 0.75);
+  color: rgba(255, 180, 180, 0.82);
   font-family: "Cascadia Mono", "Consolas", monospace;
-  font-size: 0.95rem;
+  font-size: clamp(0.65rem, 1.4vw, 0.95rem);
   white-space: nowrap;
+  letter-spacing: 0.04em;
   animation: fxDrift linear forwards;
-  text-shadow: 1px 0 rgba(80, 140, 255, 0.4), -1px 0 rgba(255, 40, 40, 0.35);
+  text-shadow: 1px 0 rgba(80, 140, 255, 0.45), -1px 0 rgba(255, 40, 40, 0.4);
+  will-change: transform, contents;
 }
 
 .fx-float.smile {
@@ -112,6 +148,197 @@
   color: #f5d76e;
   text-shadow: none;
   animation-name: fxSmile;
+}
+
+.fx-float.negation {
+  color: rgba(255, 120, 120, 0.92);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-shadow:
+    2px 0 rgba(40, 90, 180, 0.55),
+    -2px 0 rgba(200, 20, 30, 0.55);
+}
+
+.fx-float.manic {
+  font-size: clamp(0.75rem, 1.8vw, 1.15rem);
+  animation-timing-function: steps(3);
+  filter: contrast(1.25);
+}
+
+/* Windows-like system fault icons */
+.fx-sysicon {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(1px 0 rgba(60, 120, 255, 0.45)) drop-shadow(-1px 0 rgba(255, 40, 40, 0.4));
+}
+
+.fx-sysicon-float {
+  position: absolute;
+  width: auto;
+  height: auto;
+  gap: 4px;
+  animation: fxIconDrift linear forwards;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.fx-sysicon-mark {
+  display: block;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* Red circle with X */
+.fx-sysicon--error .fx-sysicon-mark,
+.fx-sysicon--cross .fx-sysicon-mark {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff6a6a, #c01018 55%, #6a0008 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 220, 220, 0.35);
+}
+.fx-sysicon--error .fx-sysicon-mark::before,
+.fx-sysicon--error .fx-sysicon-mark::after,
+.fx-sysicon--cross .fx-sysicon-mark::before,
+.fx-sysicon--cross .fx-sysicon-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 2.5px;
+  background: #fff;
+  border-radius: 1px;
+}
+.fx-sysicon--error .fx-sysicon-mark::before,
+.fx-sysicon--cross .fx-sysicon-mark::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.fx-sysicon--error .fx-sysicon-mark::after,
+.fx-sysicon--cross .fx-sysicon-mark::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* Warning triangle + ! */
+.fx-sysicon--warn .fx-sysicon-mark {
+  width: 24px;
+  height: 22px;
+  background: #e6a820;
+  clip-path: polygon(50% 4%, 4% 96%, 96% 96%);
+  box-shadow: none;
+}
+.fx-sysicon--warn .fx-sysicon-mark::before {
+  content: "!";
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  transform: translate(-50%, -50%);
+  color: #1a1000;
+  font-family: "Segoe UI", "IBM Plex Sans", sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* Stop / forbidden */
+.fx-sysicon--stop .fx-sysicon-mark {
+  border-radius: 50%;
+  background: #c01018;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.fx-sysicon--stop .fx-sysicon-mark::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 3px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  border-radius: 1px;
+}
+
+/* Info (often corrupted) */
+.fx-sysicon--info .fx-sysicon-mark {
+  border-radius: 50%;
+  background: #2a6cbc;
+  box-shadow: inset 0 0 0 1.5px rgba(200, 220, 255, 0.4);
+}
+.fx-sysicon--info .fx-sysicon-mark::before {
+  content: "i";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: "Segoe UI", Georgia, serif;
+  font-weight: 700;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.fx-fault-strip {
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: 0.7rem;
+  color: #1a1a1a;
+  background: linear-gradient(90deg, #c04040, #801018 40%, #c04040);
+  letter-spacing: -0.04em;
+  padding: 1px 3px;
+  line-height: 1.1;
+  mix-blend-mode: hard-light;
+  animation: fxFaultFlicker steps(2) infinite;
+  animation-duration: 0.18s;
+}
+
+.fx-fault-strip--block {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+@keyframes fxIconDrift {
+  from { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.95; }
+  to { transform: translate(var(--dx, 40px), var(--dy, -60px)) rotate(var(--spin, 20deg)) scale(1.15); opacity: 0; }
+}
+
+@keyframes fxFaultFlicker {
+  0% { opacity: 1; filter: none; }
+  50% { opacity: 0.55; filter: hue-rotate(20deg); }
+  100% { opacity: 1; }
+}
+
+.fx-vision {
+  position: absolute;
+  max-width: min(72vw, 420px);
+  padding: 10px 14px;
+  color: rgba(255, 210, 210, 0.92);
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  font-size: clamp(0.78rem, 1.8vw, 1.05rem);
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+  background: rgba(12, 4, 8, 0.55);
+  border-left: 2px solid rgba(180, 30, 40, 0.75);
+  box-shadow: 4px 0 0 rgba(40, 100, 200, 0.25);
+  animation: fxVisionPulse ease forwards;
+  animation-duration: var(--fx-vision-dur, 1.6s);
+  pointer-events: none;
+  z-index: 7;
+  text-shadow: 1px 0 rgba(80, 140, 255, 0.4), -1px 0 rgba(255, 40, 40, 0.35);
+}
+
+@keyframes fxVisionPulse {
+  0% { opacity: 0; filter: blur(3px); transform: translateY(6px) skewX(-6deg); }
+  10% { opacity: 1; filter: blur(0); transform: translateY(0) skewX(0); }
+  72% { opacity: 1; }
+  100% { opacity: 0; filter: blur(2px); transform: translateX(14px) skewX(3deg); }
 }
 
 @keyframes fxDrift {
@@ -128,21 +355,63 @@
 .fx-popup {
   pointer-events: auto;
   position: absolute;
-  min-width: 140px;
-  max-width: 240px;
+  min-width: 160px;
+  max-width: 280px;
   padding: 10px 12px 8px;
   background: #1a1012;
   border: 1px solid #6a2030;
   color: #f0c0c0;
   font-size: 0.78rem;
   font-family: "Cascadia Mono", "Consolas", monospace;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    2px 0 0 rgba(255, 40, 60, 0.25),
+    -2px 0 0 rgba(50, 120, 255, 0.2);
   z-index: 6;
+  transform: rotate(var(--fx-pop-rot, 0deg));
+}
+
+.fx-popup--manic {
+  border-color: #a02838;
+  background: #220c10;
+}
+
+.fx-popup--hostile {
+  border-color: #d03040;
+  box-shadow:
+    0 10px 28px rgba(80, 0, 0, 0.55),
+    3px 0 0 rgba(255, 40, 60, 0.45),
+    -3px 0 0 rgba(40, 100, 220, 0.35);
+}
+
+.fx-popup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.fx-popup-title {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffd0d0;
+  font-size: 0.8rem;
+}
+
+.fx-popup-body {
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+.fx-popup-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .fx-popup .fx-popup-close {
   display: block;
-  margin-top: 8px;
+  flex: 1;
   width: 100%;
   background: #3a1820;
   border: 1px solid #7a3040;
@@ -150,6 +419,48 @@
   padding: 4px 8px;
   font-size: 0.72rem;
   cursor: pointer;
+  pointer-events: auto;
+}
+
+.fx-popup--hostile .fx-popup-close {
+  background: #5a1018;
+  border-color: #c04050;
+  color: #fff0f0;
+}
+
+.fx-popup--drift {
+  /* Local tremble rides on top of JS left/top wander */
+  animation:
+    fxPopupJitter 0.09s steps(2) infinite,
+    fxPopupOrbit var(--fx-pop-drift, 2.8s) ease-in-out infinite alternate;
+  transition: none;
+  will-change: transform, left, top;
+}
+
+.fx-popup--manic.fx-popup--drift {
+  animation:
+    fxPopupJitter 0.06s steps(2) infinite,
+    fxPopupOrbit var(--fx-pop-drift, 2.1s) ease-in-out infinite alternate;
+}
+
+@keyframes fxPopupJitter {
+  0% { transform: rotate(var(--fx-pop-rot, 0deg)) translate(0, 0); }
+  25% { transform: rotate(calc(var(--fx-pop-rot, 0deg) + 2deg)) translate(3px, -3px); }
+  50% { transform: rotate(var(--fx-pop-rot, 0deg)) translate(-3px, 2px); }
+  75% { transform: rotate(calc(var(--fx-pop-rot, 0deg) - 2deg)) translate(2px, 3px); }
+  100% { transform: rotate(var(--fx-pop-rot, 0deg)) translate(0, 0); }
+}
+
+/* Extra local orbit so motion reads even if JS hitchs */
+@keyframes fxPopupOrbit {
+  from {
+    margin-left: 0;
+    margin-top: 0;
+  }
+  to {
+    margin-left: var(--fx-pop-dx, 48px);
+    margin-top: var(--fx-pop-dy, -36px);
+  }
 }
 
 #fxClimax {
@@ -255,11 +566,17 @@
 }
 
 @keyframes fxShake {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(calc(var(--fx-shake) * -1), calc(var(--fx-shake) * 0.4)); }
-  50% { transform: translate(var(--fx-shake), calc(var(--fx-shake) * -0.3)); }
-  75% { transform: translate(calc(var(--fx-shake) * 0.5), var(--fx-shake)); }
-  100% { transform: translate(0, 0); }
+  0% { transform: translate(0, 0) skewX(0deg); }
+  20% { transform: translate(calc(var(--fx-shake) * -1.1), calc(var(--fx-shake) * 0.55)) skewX(calc(var(--fx-distort) * -1.2deg)); }
+  40% { transform: translate(var(--fx-shake), calc(var(--fx-shake) * -0.45)) skewX(calc(var(--fx-distort) * 0.8deg)); }
+  60% { transform: translate(calc(var(--fx-shake) * -0.7), calc(var(--fx-shake) * 0.8)) skewX(calc(var(--fx-distort) * 1.4deg)); }
+  80% { transform: translate(calc(var(--fx-shake) * 0.85), calc(var(--fx-shake) * -0.35)) skewX(calc(var(--fx-distort) * -0.6deg)); }
+  100% { transform: translate(0, 0) skewX(0deg); }
+}
+
+#app.fx-distort #stage {
+  transform: perspective(720px) rotateX(calc(var(--fx-distort) * 1.8deg)) scale(calc(1 + var(--fx-distort) * 0.03));
+  transform-origin: 50% 40%;
 }
 
 #app[data-fx="mid"] #event,
@@ -286,13 +603,28 @@
   to { transform: translate(calc(var(--fx-glitch) * 0.8), calc(var(--fx-glitch) * 0.3)); }
 }
 
-#app.fx-chroma {
-  filter: saturate(calc(1 + var(--fx-chroma))) contrast(calc(1 + var(--fx-chroma) * 0.15)) hue-rotate(calc(var(--fx-chroma) * -12deg));
+/* Unified optical stack — shake stays on transform; these stay on filter */
+#app {
+  filter:
+    grayscale(var(--fx-bw, 0))
+    saturate(calc(1 + var(--fx-chroma, 0) * (1 - var(--fx-bw, 0) * 0.85)))
+    contrast(calc(1 + var(--fx-bw, 0) * 0.35 + var(--fx-chroma, 0) * 0.12 + var(--fx-distort, 0) * 0.25))
+    hue-rotate(calc(var(--fx-chroma, 0) * -14deg))
+    blur(calc(var(--fx-distort, 0) * 0.85px));
 }
 
 #choices button.choice.fx-hallucination {
   border-color: #7a4050;
   color: #f0d0d0;
+  background: rgba(80, 20, 28, 0.35);
+  letter-spacing: 0.04em;
+}
+
+#choices button.choice.fx-moodgate {
+  border-color: #5a3048;
+  color: #d8b0c0;
+  font-style: italic;
+  opacity: 0.88;
 }
 
 #choices button.choice:disabled {

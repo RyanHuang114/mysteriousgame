@@ -19,8 +19,15 @@ function el(tag, id, className) {
         setTransform() {},
         clearRect() {},
         beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        stroke() {},
         arc() {},
         fill() {},
+        strokeStyle: '',
+        fillStyle: '',
+        lineWidth: 1,
+        lineCap: 'butt',
       };
     },
     querySelector(sel) {
@@ -75,8 +82,15 @@ function mount(id, className) {
       setTransform() {},
       clearRect() {},
       beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
       arc() {},
       fill() {},
+      strokeStyle: '',
+      fillStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
     });
   }
   fxRoot._byId[id] = n;
